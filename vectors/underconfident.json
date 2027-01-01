@@ -1,0 +1,161 @@
+{
+ "now": "2027-01-14T18:00:00+00:00",
+ "nextLesson": [],
+ "topics": [
+  {
+   "topicId": "variance",
+   "name": "variance",
+   "areaId": "statistics"
+  },
+  {
+   "topicId": "estimators",
+   "name": "estimators",
+   "areaId": "statistics"
+  }
+ ],
+ "events": [
+  {
+   "eventId": "underconfident-001",
+   "at": "2027-01-01T09:00:00+00:00",
+   "topicIds": [],
+   "declared": {
+    "areaId": "statistics",
+    "level": "FLUENCY_NEW"
+   }
+  },
+  {
+   "eventId": "underconfident-002",
+   "at": "2027-01-01T15:00:00+00:00",
+   "topicIds": [
+    "variance"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_LOW",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "underconfident-003",
+   "at": "2027-01-02T15:00:00+00:00",
+   "topicIds": [
+    "variance"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_LOW",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "underconfident-004",
+   "at": "2027-01-05T15:00:00+00:00",
+   "topicIds": [
+    "variance"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_LOW",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "underconfident-005",
+   "at": "2027-01-12T15:00:00+00:00",
+   "topicIds": [
+    "variance"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_LOW",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "underconfident-006",
+   "at": "2027-01-02T15:05:00+00:00",
+   "topicIds": [
+    "estimators"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_LOW",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "underconfident-007",
+   "at": "2027-01-06T15:05:00+00:00",
+   "topicIds": [
+    "estimators"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_LOW",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "underconfident-008",
+   "at": "2027-01-13T15:05:00+00:00",
+   "topicIds": [
+    "estimators"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_LOW",
+    "correct": true
+   }
+  }
+ ],
+ "expected": {
+  "topics": {
+   "variance": {
+    "mastery": 0.8319,
+    "recallNow": 0.9915,
+    "stabilityDays": 28.8421,
+    "pace": 1.0,
+    "recalls": 3,
+    "expectedBy": "2027-03-22",
+    "state": "TOPIC_STATE_STRONG"
+   },
+   "estimators": {
+    "mastery": 0.7599,
+    "recallNow": 0.9954,
+    "stabilityDays": 28.5488,
+    "pace": 1.0,
+    "recalls": 2,
+    "expectedBy": "2027-03-23",
+    "state": "TOPIC_STATE_DEVELOPING"
+   }
+  },
+  "areas": {
+   "statistics": {
+    "sure": 0,
+    "sureWrong": 0,
+    "unsure": 7,
+    "unsureRight": 7,
+    "pace": 1.0,
+    "recalls": 5,
+    "underconfident": true,
+    "overconfident": false,
+    "declared": "FLUENCY_NEW",
+    "shown": "FLUENCY_SOME"
+   }
+  },
+  "verdicts": {
+   "variance": null,
+   "estimators": null
+  },
+  "proposals": [],
+  "helps": [],
+  "mixUps": []
+ }
+}

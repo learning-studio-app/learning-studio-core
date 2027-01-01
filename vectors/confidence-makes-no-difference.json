@@ -1,0 +1,219 @@
+{
+ "now": "2027-02-10T18:00:00+00:00",
+ "nextLesson": [],
+ "topics": [
+  {
+   "topicId": "sorting",
+   "name": "sorting",
+   "areaId": "algorithms"
+  },
+  {
+   "topicId": "hashing",
+   "name": "hashing",
+   "areaId": "data-structures"
+  }
+ ],
+ "events": [
+  {
+   "eventId": "confidence-makes-no-difference-001",
+   "at": "2027-01-01T15:00:00+00:00",
+   "topicIds": [
+    "sorting"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "confidence-makes-no-difference-002",
+   "at": "2027-01-01T15:00:00+00:00",
+   "topicIds": [
+    "hashing"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_LOW",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "confidence-makes-no-difference-003",
+   "at": "2027-01-02T15:00:00+00:00",
+   "topicIds": [
+    "sorting"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH"
+   }
+  },
+  {
+   "eventId": "confidence-makes-no-difference-004",
+   "at": "2027-01-02T15:00:00+00:00",
+   "topicIds": [
+    "hashing"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_LOW"
+   }
+  },
+  {
+   "eventId": "confidence-makes-no-difference-005",
+   "at": "2027-01-04T15:00:00+00:00",
+   "topicIds": [
+    "sorting"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "confidence-makes-no-difference-006",
+   "at": "2027-01-04T15:00:00+00:00",
+   "topicIds": [
+    "hashing"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_LOW",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "confidence-makes-no-difference-007",
+   "at": "2027-01-09T15:00:00+00:00",
+   "topicIds": [
+    "sorting"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "confidence-makes-no-difference-008",
+   "at": "2027-01-09T15:00:00+00:00",
+   "topicIds": [
+    "hashing"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_LOW",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "confidence-makes-no-difference-009",
+   "at": "2027-01-20T15:00:00+00:00",
+   "topicIds": [
+    "sorting"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "confidence-makes-no-difference-010",
+   "at": "2027-01-20T15:00:00+00:00",
+   "topicIds": [
+    "hashing"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_LOW",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "confidence-makes-no-difference-011",
+   "at": "2027-02-09T15:00:00+00:00",
+   "topicIds": [
+    "sorting"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "confidence-makes-no-difference-012",
+   "at": "2027-02-09T15:00:00+00:00",
+   "topicIds": [
+    "hashing"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_LOW",
+    "correct": true
+   }
+  }
+ ],
+ "expected": {
+  "topics": {
+   "sorting": {
+    "mastery": 0.8456,
+    "recallNow": 0.9978,
+    "stabilityDays": 60.5376,
+    "pace": 1.0,
+    "recalls": 5,
+    "expectedBy": "2027-07-04",
+    "state": "TOPIC_STATE_STRONG"
+   },
+   "hashing": {
+    "mastery": 0.8456,
+    "recallNow": 0.9978,
+    "stabilityDays": 60.5376,
+    "pace": 1.0,
+    "recalls": 5,
+    "expectedBy": "2027-07-04",
+    "state": "TOPIC_STATE_STRONG"
+   }
+  },
+  "areas": {
+   "algorithms": {
+    "sure": 6,
+    "sureWrong": 1,
+    "unsure": 0,
+    "unsureRight": 0,
+    "pace": 1.0,
+    "recalls": 5
+   },
+   "data-structures": {
+    "sure": 0,
+    "sureWrong": 0,
+    "unsure": 6,
+    "unsureRight": 5,
+    "pace": 1.0,
+    "recalls": 5
+   }
+  },
+  "verdicts": {
+   "sorting": null,
+   "hashing": null
+  },
+  "proposals": [],
+  "helps": [],
+  "mixUps": []
+ }
+}

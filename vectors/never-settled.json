@@ -1,0 +1,274 @@
+{
+ "now": "2027-01-20T18:00:00+00:00",
+ "nextLesson": [],
+ "topics": [
+  {
+   "topicId": "convexity",
+   "name": "convexity",
+   "areaId": "optimisation"
+  },
+  {
+   "topicId": "duality",
+   "name": "duality",
+   "areaId": "optimisation"
+  }
+ ],
+ "events": [
+  {
+   "eventId": "never-settled-001",
+   "at": "2027-01-01T15:00:00+00:00",
+   "topicIds": [
+    "convexity"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "never-settled-002",
+   "at": "2027-01-03T15:00:00+00:00",
+   "topicIds": [
+    "convexity"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM"
+   }
+  },
+  {
+   "eventId": "never-settled-003",
+   "at": "2027-01-03T16:00:00+00:00",
+   "topicIds": [
+    "convexity"
+   ],
+   "help": {
+    "kind": "worked-example"
+   }
+  },
+  {
+   "eventId": "never-settled-004",
+   "at": "2027-01-03T17:00:00+00:00",
+   "topicIds": [
+    "convexity"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 2,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "never-settled-005",
+   "at": "2027-01-06T15:00:00+00:00",
+   "topicIds": [
+    "convexity"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_LOW"
+   }
+  },
+  {
+   "eventId": "never-settled-006",
+   "at": "2027-01-06T16:00:00+00:00",
+   "topicIds": [
+    "convexity"
+   ],
+   "help": {
+    "kind": "worked-example"
+   }
+  },
+  {
+   "eventId": "never-settled-007",
+   "at": "2027-01-06T17:00:00+00:00",
+   "topicIds": [
+    "convexity"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 2,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "never-settled-008",
+   "at": "2027-01-10T15:00:00+00:00",
+   "topicIds": [
+    "convexity"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "never-settled-009",
+   "at": "2027-01-15T15:00:00+00:00",
+   "topicIds": [
+    "convexity"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM"
+   }
+  },
+  {
+   "eventId": "never-settled-010",
+   "at": "2027-01-15T16:00:00+00:00",
+   "topicIds": [
+    "convexity"
+   ],
+   "help": {
+    "kind": "worked-example"
+   }
+  },
+  {
+   "eventId": "never-settled-011",
+   "at": "2027-01-15T17:00:00+00:00",
+   "topicIds": [
+    "convexity"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 2,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "never-settled-012",
+   "at": "2027-01-16T15:00:00+00:00",
+   "topicIds": [
+    "duality"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM"
+   }
+  },
+  {
+   "eventId": "never-settled-013",
+   "at": "2027-01-16T16:00:00+00:00",
+   "topicIds": [
+    "duality"
+   ],
+   "help": {
+    "kind": "hint"
+   }
+  },
+  {
+   "eventId": "never-settled-014",
+   "at": "2027-01-16T17:00:00+00:00",
+   "topicIds": [
+    "duality"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 2,
+    "confidence": "CONFIDENCE_MEDIUM"
+   }
+  },
+  {
+   "eventId": "never-settled-015",
+   "at": "2027-01-16T16:00:00+00:00",
+   "topicIds": [
+    "duality"
+   ],
+   "help": {
+    "kind": "hint"
+   }
+  },
+  {
+   "eventId": "never-settled-016",
+   "at": "2027-01-16T17:00:00+00:00",
+   "topicIds": [
+    "duality"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 2,
+    "confidence": "CONFIDENCE_MEDIUM"
+   }
+  },
+  {
+   "eventId": "never-settled-017",
+   "at": "2027-01-16T16:00:00+00:00",
+   "topicIds": [
+    "duality"
+   ],
+   "help": {
+    "kind": "hint"
+   }
+  },
+  {
+   "eventId": "never-settled-018",
+   "at": "2027-01-16T17:00:00+00:00",
+   "topicIds": [
+    "duality"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 2,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  }
+ ],
+ "expected": {
+  "topics": {
+   "convexity": {
+    "mastery": 0.5033,
+    "recallNow": 0.7309,
+    "stabilityDays": 1.3567,
+    "pace": 1.0,
+    "recalls": 4,
+    "expectedBy": "2027-01-18",
+    "state": "TOPIC_STATE_SHAKY"
+   },
+   "duality": {
+    "mastery": 0.2375,
+    "recallNow": 0.546,
+    "stabilityDays": 0.4026,
+    "pace": 1.0,
+    "recalls": 0,
+    "expectedBy": "2027-01-17",
+    "state": "TOPIC_STATE_SHAKY"
+   }
+  },
+  "areas": {
+   "optimisation": {
+    "sure": 0,
+    "sureWrong": 0,
+    "unsure": 1,
+    "unsureRight": 0,
+    "pace": 1.0,
+    "recalls": 4
+   }
+  },
+  "verdicts": {
+   "convexity": null,
+   "duality": null
+  },
+  "proposals": [
+   [
+    "convexity",
+    "REFRESHER_REASON_NEVER_SETTLED"
+   ]
+  ],
+  "helps": [
+   "worked-example"
+  ],
+  "mixUps": []
+ }
+}

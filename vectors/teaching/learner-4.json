@@ -1,0 +1,932 @@
+{
+ "about": "A steady learner.",
+ "topics": [
+  {
+   "topicId": "x.a",
+   "name": "a",
+   "areaId": "x"
+  },
+  {
+   "topicId": "x.b",
+   "name": "b",
+   "areaId": "x"
+  },
+  {
+   "topicId": "x.c",
+   "name": "c",
+   "areaId": "x"
+  },
+  {
+   "topicId": "y.a",
+   "name": "a",
+   "areaId": "y"
+  },
+  {
+   "topicId": "y.b",
+   "name": "b",
+   "areaId": "y"
+  },
+  {
+   "topicId": "y.c",
+   "name": "c",
+   "areaId": "y"
+  },
+  {
+   "topicId": "y.d",
+   "name": "d",
+   "areaId": "y"
+  },
+  {
+   "topicId": "y.e",
+   "name": "e",
+   "areaId": "y"
+  },
+  {
+   "topicId": "y.f",
+   "name": "f",
+   "areaId": "y"
+  },
+  {
+   "topicId": "y.g",
+   "name": "g",
+   "areaId": "y"
+  },
+  {
+   "topicId": "z.a",
+   "name": "a",
+   "areaId": "z"
+  },
+  {
+   "topicId": "z.b",
+   "name": "b",
+   "areaId": "z"
+  },
+  {
+   "topicId": "z.c",
+   "name": "c",
+   "areaId": "z"
+  },
+  {
+   "topicId": "z.d",
+   "name": "d",
+   "areaId": "z"
+  }
+ ],
+ "turns": [
+  {
+   "events": [],
+   "ask": "opening",
+   "args": {
+    "lesson": {
+     "courseId": "c",
+     "lectureId": "L01"
+    },
+    "lessonTopics": [
+     "x.a",
+     "x.b",
+     "y.a"
+    ],
+    "now": 1798797660000,
+    "nudges": true,
+    "paused": false
+   },
+   "lines": [
+    "F1"
+   ],
+   "expect": {
+    "fluency": {
+     "areaId": "x"
+    }
+   }
+  },
+  {
+   "events": [
+    {
+     "eventId": "learner-4-001",
+     "at": "2027-01-01T10:02:00Z",
+     "context": {
+      "courseId": "c",
+      "lectureId": "L01"
+     },
+     "declared": {
+      "areaId": "x"
+     }
+    }
+   ],
+   "ask": "fluencyReply",
+   "args": {
+    "lesson": {
+     "courseId": "c",
+     "lectureId": "L01"
+    },
+    "lessonTopics": [
+     "x.a",
+     "x.b",
+     "y.a"
+    ],
+    "now": 1798797780000,
+    "nudges": true,
+    "paused": false,
+    "level": "FLUENCY_UNSPECIFIED"
+   },
+   "lines": []
+  },
+  {
+   "events": [],
+   "ask": "step",
+   "args": {
+    "lesson": {
+     "courseId": "c",
+     "lectureId": "L01"
+    },
+    "lessonTopics": [
+     "x.a",
+     "x.b",
+     "y.a"
+    ],
+    "now": 1798797660000,
+    "nudges": true,
+    "paused": false,
+    "hasCheck": true,
+    "stepTopics": [
+     "x.a"
+    ]
+   },
+   "lines": []
+  },
+  {
+   "events": [
+    {
+     "eventId": "learner-4-002",
+     "at": "2027-01-01T10:02:00Z",
+     "topicIds": [
+      "x.a"
+     ],
+     "context": {
+      "courseId": "c",
+      "lectureId": "L01"
+     },
+     "answer": {
+      "correct": true,
+      "confidence": "CONFIDENCE_MEDIUM",
+      "attempt": 1
+     }
+    }
+   ],
+   "ask": "afterAnswer",
+   "args": {
+    "lesson": {
+     "courseId": "c",
+     "lectureId": "L01"
+    },
+    "lessonTopics": [
+     "x.a",
+     "x.b",
+     "y.a"
+    ],
+    "now": 1798797780000,
+    "nudges": true,
+    "paused": false,
+    "answerEventId": "learner-4-002"
+   },
+   "lines": []
+  },
+  {
+   "events": [],
+   "ask": "step",
+   "args": {
+    "lesson": {
+     "courseId": "c",
+     "lectureId": "L01"
+    },
+    "lessonTopics": [
+     "x.a",
+     "x.b",
+     "y.a"
+    ],
+    "now": 1798797840000,
+    "nudges": true,
+    "paused": false,
+    "hasCheck": true,
+    "stepTopics": [
+     "y.a"
+    ]
+   },
+   "lines": []
+  },
+  {
+   "events": [
+    {
+     "eventId": "learner-4-003",
+     "at": "2027-01-01T10:05:00Z",
+     "topicIds": [
+      "y.a"
+     ],
+     "context": {
+      "courseId": "c",
+      "lectureId": "L01"
+     },
+     "answer": {
+      "correct": true,
+      "confidence": "CONFIDENCE_MEDIUM",
+      "attempt": 1
+     }
+    }
+   ],
+   "ask": "afterAnswer",
+   "args": {
+    "lesson": {
+     "courseId": "c",
+     "lectureId": "L01"
+    },
+    "lessonTopics": [
+     "x.a",
+     "x.b",
+     "y.a"
+    ],
+    "now": 1798797960000,
+    "nudges": true,
+    "paused": false,
+    "answerEventId": "learner-4-003"
+   },
+   "lines": []
+  },
+  {
+   "events": [],
+   "ask": "step",
+   "args": {
+    "lesson": {
+     "courseId": "c",
+     "lectureId": "L01"
+    },
+    "lessonTopics": [
+     "x.a",
+     "x.b",
+     "y.a"
+    ],
+    "now": 1798798020000,
+    "nudges": true,
+    "paused": false,
+    "hasCheck": true,
+    "stepTopics": [
+     "y.b"
+    ]
+   },
+   "lines": []
+  },
+  {
+   "events": [
+    {
+     "eventId": "learner-4-004",
+     "at": "2027-01-01T10:08:00Z",
+     "topicIds": [
+      "y.b"
+     ],
+     "context": {
+      "courseId": "c",
+      "lectureId": "L01"
+     },
+     "answer": {
+      "correct": false,
+      "confidence": "CONFIDENCE_MEDIUM",
+      "attempt": 1
+     }
+    }
+   ],
+   "ask": "afterAnswer",
+   "args": {
+    "lesson": {
+     "courseId": "c",
+     "lectureId": "L01"
+    },
+    "lessonTopics": [
+     "x.a",
+     "x.b",
+     "y.a"
+    ],
+    "now": 1798798140000,
+    "nudges": true,
+    "paused": false,
+    "answerEventId": "learner-4-004"
+   },
+   "lines": []
+  },
+  {
+   "events": [],
+   "ask": "step",
+   "args": {
+    "lesson": {
+     "courseId": "c",
+     "lectureId": "L01"
+    },
+    "lessonTopics": [
+     "x.a",
+     "x.b",
+     "y.a"
+    ],
+    "now": 1798884060000,
+    "nudges": true,
+    "paused": false,
+    "hasCheck": true,
+    "stepTopics": [
+     "x.a"
+    ]
+   },
+   "lines": []
+  },
+  {
+   "events": [
+    {
+     "eventId": "learner-4-005",
+     "at": "2027-01-02T10:02:00Z",
+     "topicIds": [
+      "x.a"
+     ],
+     "context": {
+      "courseId": "c",
+      "lectureId": "L01"
+     },
+     "answer": {
+      "correct": true,
+      "confidence": "CONFIDENCE_MEDIUM",
+      "attempt": 1
+     }
+    }
+   ],
+   "ask": "afterAnswer",
+   "args": {
+    "lesson": {
+     "courseId": "c",
+     "lectureId": "L01"
+    },
+    "lessonTopics": [
+     "x.a",
+     "x.b",
+     "y.a"
+    ],
+    "now": 1798884180000,
+    "nudges": true,
+    "paused": false,
+    "answerEventId": "learner-4-005"
+   },
+   "lines": []
+  },
+  {
+   "events": [],
+   "ask": "step",
+   "args": {
+    "lesson": {
+     "courseId": "c",
+     "lectureId": "L01"
+    },
+    "lessonTopics": [
+     "x.a",
+     "x.b",
+     "y.a"
+    ],
+    "now": 1798884240000,
+    "nudges": true,
+    "paused": false,
+    "hasCheck": true,
+    "stepTopics": [
+     "y.c"
+    ]
+   },
+   "lines": []
+  },
+  {
+   "events": [
+    {
+     "eventId": "learner-4-006",
+     "at": "2027-01-02T10:05:00Z",
+     "topicIds": [
+      "y.c"
+     ],
+     "context": {
+      "courseId": "c",
+      "lectureId": "L01"
+     },
+     "answer": {
+      "correct": true,
+      "confidence": "CONFIDENCE_MEDIUM",
+      "attempt": 1
+     }
+    }
+   ],
+   "ask": "afterAnswer",
+   "args": {
+    "lesson": {
+     "courseId": "c",
+     "lectureId": "L01"
+    },
+    "lessonTopics": [
+     "x.a",
+     "x.b",
+     "y.a"
+    ],
+    "now": 1798884360000,
+    "nudges": true,
+    "paused": false,
+    "answerEventId": "learner-4-006"
+   },
+   "lines": []
+  },
+  {
+   "events": [],
+   "ask": "step",
+   "args": {
+    "lesson": {
+     "courseId": "c",
+     "lectureId": "L01"
+    },
+    "lessonTopics": [
+     "x.a",
+     "x.b",
+     "y.a"
+    ],
+    "now": 1798884420000,
+    "nudges": true,
+    "paused": false,
+    "hasCheck": true,
+    "stepTopics": [
+     "y.d"
+    ]
+   },
+   "lines": []
+  },
+  {
+   "events": [
+    {
+     "eventId": "learner-4-007",
+     "at": "2027-01-02T10:08:00Z",
+     "topicIds": [
+      "y.d"
+     ],
+     "context": {
+      "courseId": "c",
+      "lectureId": "L01"
+     },
+     "answer": {
+      "correct": true,
+      "confidence": "CONFIDENCE_MEDIUM",
+      "attempt": 1
+     }
+    }
+   ],
+   "ask": "afterAnswer",
+   "args": {
+    "lesson": {
+     "courseId": "c",
+     "lectureId": "L01"
+    },
+    "lessonTopics": [
+     "x.a",
+     "x.b",
+     "y.a"
+    ],
+    "now": 1798884540000,
+    "nudges": true,
+    "paused": false,
+    "answerEventId": "learner-4-007"
+   },
+   "lines": []
+  },
+  {
+   "events": [],
+   "ask": "step",
+   "args": {
+    "lesson": {
+     "courseId": "c",
+     "lectureId": "L01"
+    },
+    "lessonTopics": [
+     "x.a",
+     "x.b",
+     "y.a"
+    ],
+    "now": 1798884600000,
+    "nudges": true,
+    "paused": false,
+    "hasCheck": true,
+    "stepTopics": [
+     "z.a"
+    ]
+   },
+   "lines": []
+  },
+  {
+   "events": [
+    {
+     "eventId": "learner-4-008",
+     "at": "2027-01-02T10:11:00Z",
+     "topicIds": [
+      "z.a"
+     ],
+     "context": {
+      "courseId": "c",
+      "lectureId": "L01"
+     },
+     "answer": {
+      "correct": true,
+      "confidence": "CONFIDENCE_MEDIUM",
+      "attempt": 1
+     }
+    }
+   ],
+   "ask": "afterAnswer",
+   "args": {
+    "lesson": {
+     "courseId": "c",
+     "lectureId": "L01"
+    },
+    "lessonTopics": [
+     "x.a",
+     "x.b",
+     "y.a"
+    ],
+    "now": 1798884720000,
+    "nudges": true,
+    "paused": false,
+    "answerEventId": "learner-4-008"
+   },
+   "lines": []
+  },
+  {
+   "events": [],
+   "ask": "step",
+   "args": {
+    "lesson": {
+     "courseId": "c",
+     "lectureId": "L01"
+    },
+    "lessonTopics": [
+     "x.a",
+     "x.b",
+     "y.a"
+    ],
+    "now": 1798884780000,
+    "nudges": true,
+    "paused": false,
+    "hasCheck": true,
+    "stepTopics": [
+     "z.b"
+    ]
+   },
+   "lines": []
+  },
+  {
+   "events": [
+    {
+     "eventId": "learner-4-009",
+     "at": "2027-01-02T10:14:00Z",
+     "topicIds": [
+      "z.b"
+     ],
+     "context": {
+      "courseId": "c",
+      "lectureId": "L01"
+     },
+     "answer": {
+      "correct": false,
+      "confidence": "CONFIDENCE_MEDIUM",
+      "attempt": 1
+     }
+    }
+   ],
+   "ask": "afterAnswer",
+   "args": {
+    "lesson": {
+     "courseId": "c",
+     "lectureId": "L01"
+    },
+    "lessonTopics": [
+     "x.a",
+     "x.b",
+     "y.a"
+    ],
+    "now": 1798884900000,
+    "nudges": true,
+    "paused": false,
+    "answerEventId": "learner-4-009"
+   },
+   "lines": []
+  },
+  {
+   "events": [],
+   "ask": "step",
+   "args": {
+    "lesson": {
+     "courseId": "c",
+     "lectureId": "L01"
+    },
+    "lessonTopics": [
+     "x.a",
+     "x.b",
+     "y.a"
+    ],
+    "now": 1798970460000,
+    "nudges": true,
+    "paused": false,
+    "hasCheck": true,
+    "stepTopics": [
+     "x.a"
+    ]
+   },
+   "lines": []
+  },
+  {
+   "events": [
+    {
+     "eventId": "learner-4-010",
+     "at": "2027-01-03T10:02:00Z",
+     "topicIds": [
+      "x.a"
+     ],
+     "context": {
+      "courseId": "c",
+      "lectureId": "L01"
+     },
+     "answer": {
+      "correct": true,
+      "confidence": "CONFIDENCE_MEDIUM",
+      "attempt": 1
+     }
+    }
+   ],
+   "ask": "afterAnswer",
+   "args": {
+    "lesson": {
+     "courseId": "c",
+     "lectureId": "L01"
+    },
+    "lessonTopics": [
+     "x.a",
+     "x.b",
+     "y.a"
+    ],
+    "now": 1798970580000,
+    "nudges": true,
+    "paused": false,
+    "answerEventId": "learner-4-010"
+   },
+   "lines": []
+  },
+  {
+   "events": [],
+   "ask": "step",
+   "args": {
+    "lesson": {
+     "courseId": "c",
+     "lectureId": "L01"
+    },
+    "lessonTopics": [
+     "x.a",
+     "x.b",
+     "y.a"
+    ],
+    "now": 1798970640000,
+    "nudges": true,
+    "paused": false,
+    "hasCheck": true,
+    "stepTopics": [
+     "x.a"
+    ]
+   },
+   "lines": []
+  },
+  {
+   "events": [
+    {
+     "eventId": "learner-4-011",
+     "at": "2027-01-03T10:05:00Z",
+     "topicIds": [
+      "x.a"
+     ],
+     "context": {
+      "courseId": "c",
+      "lectureId": "L01"
+     },
+     "answer": {
+      "correct": true,
+      "confidence": "CONFIDENCE_MEDIUM",
+      "attempt": 1
+     }
+    }
+   ],
+   "ask": "afterAnswer",
+   "args": {
+    "lesson": {
+     "courseId": "c",
+     "lectureId": "L01"
+    },
+    "lessonTopics": [
+     "x.a",
+     "x.b",
+     "y.a"
+    ],
+    "now": 1798970760000,
+    "nudges": true,
+    "paused": false,
+    "answerEventId": "learner-4-011"
+   },
+   "lines": []
+  },
+  {
+   "events": [],
+   "ask": "step",
+   "args": {
+    "lesson": {
+     "courseId": "c",
+     "lectureId": "L01"
+    },
+    "lessonTopics": [
+     "x.a",
+     "x.b",
+     "y.a"
+    ],
+    "now": 1798970820000,
+    "nudges": true,
+    "paused": false,
+    "hasCheck": true,
+    "stepTopics": [
+     "z.c"
+    ]
+   },
+   "lines": []
+  },
+  {
+   "events": [
+    {
+     "eventId": "learner-4-012",
+     "at": "2027-01-03T10:08:00Z",
+     "topicIds": [
+      "z.c"
+     ],
+     "context": {
+      "courseId": "c",
+      "lectureId": "L01"
+     },
+     "answer": {
+      "correct": true,
+      "confidence": "CONFIDENCE_MEDIUM",
+      "attempt": 1
+     }
+    }
+   ],
+   "ask": "afterAnswer",
+   "args": {
+    "lesson": {
+     "courseId": "c",
+     "lectureId": "L01"
+    },
+    "lessonTopics": [
+     "x.a",
+     "x.b",
+     "y.a"
+    ],
+    "now": 1798970940000,
+    "nudges": true,
+    "paused": false,
+    "answerEventId": "learner-4-012"
+   },
+   "lines": []
+  },
+  {
+   "events": [],
+   "ask": "step",
+   "args": {
+    "lesson": {
+     "courseId": "c",
+     "lectureId": "L01"
+    },
+    "lessonTopics": [
+     "x.a",
+     "x.b",
+     "y.a"
+    ],
+    "now": 1798971000000,
+    "nudges": true,
+    "paused": false,
+    "hasCheck": true,
+    "stepTopics": [
+     "z.d"
+    ]
+   },
+   "lines": []
+  },
+  {
+   "events": [
+    {
+     "eventId": "learner-4-013",
+     "at": "2027-01-03T10:11:00Z",
+     "topicIds": [
+      "z.d"
+     ],
+     "context": {
+      "courseId": "c",
+      "lectureId": "L01"
+     },
+     "answer": {
+      "correct": false,
+      "confidence": "CONFIDENCE_MEDIUM",
+      "attempt": 1
+     }
+    }
+   ],
+   "ask": "afterAnswer",
+   "args": {
+    "lesson": {
+     "courseId": "c",
+     "lectureId": "L01"
+    },
+    "lessonTopics": [
+     "x.a",
+     "x.b",
+     "y.a"
+    ],
+    "now": 1798971120000,
+    "nudges": true,
+    "paused": false,
+    "answerEventId": "learner-4-013"
+   },
+   "lines": []
+  },
+  {
+   "events": [],
+   "ask": "today",
+   "args": {
+    "lesson": {
+     "courseId": "c",
+     "lectureId": "L01"
+    },
+    "lessonTopics": [
+     "x.a",
+     "x.b",
+     "y.a"
+    ],
+    "now": 1798971180000,
+    "nudges": true,
+    "paused": false
+   },
+   "lines": [],
+   "expect": {
+    "waiting": 0,
+    "leads": false
+   }
+  },
+  {
+   "events": [],
+   "ask": "step",
+   "args": {
+    "lesson": {
+     "courseId": "c",
+     "lectureId": "L01"
+    },
+    "lessonTopics": [
+     "x.a",
+     "x.b",
+     "y.a"
+    ],
+    "now": 1798971240000,
+    "nudges": true,
+    "paused": false,
+    "hasCheck": true,
+    "stepTopics": [
+     "x.a"
+    ]
+   },
+   "lines": [
+    "S1"
+   ],
+   "expect": {
+    "checkFirst": true
+   }
+  },
+  {
+   "events": [],
+   "ask": "opening",
+   "args": {
+    "lesson": {
+     "courseId": "c",
+     "lectureId": "L02"
+    },
+    "lessonTopics": [
+     "x.c",
+     "y.f",
+     "y.g"
+    ],
+    "now": 1798971300000,
+    "nudges": true,
+    "paused": false
+   },
+   "lines": [
+    "F1"
+   ],
+   "expect": {
+    "fluency": {
+     "areaId": "y"
+    }
+   }
+  }
+ ]
+}

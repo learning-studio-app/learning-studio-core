@@ -1,0 +1,98 @@
+{
+ "now": "2027-02-16T18:00:00+00:00",
+ "nextLesson": [],
+ "topics": [
+  {
+   "topicId": "jacobian-matrix",
+   "name": "jacobian matrix",
+   "areaId": "calculus"
+  }
+ ],
+ "events": [
+  {
+   "eventId": "jacobian-001",
+   "at": "2027-01-01T09:00:00+00:00",
+   "topicIds": [],
+   "declared": {
+    "areaId": "calculus",
+    "level": "FLUENCY_WORKING"
+   }
+  },
+  {
+   "eventId": "jacobian-002",
+   "at": "2027-01-01T15:00:00+00:00",
+   "topicIds": [
+    "jacobian-matrix"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH"
+   }
+  },
+  {
+   "eventId": "jacobian-003",
+   "at": "2027-01-03T15:00:00+00:00",
+   "topicIds": [
+    "jacobian-matrix"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "jacobian-004",
+   "at": "2027-01-05T15:00:00+00:00",
+   "topicIds": [
+    "jacobian-matrix"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  }
+ ],
+ "expected": {
+  "topics": {
+   "jacobian-matrix": {
+    "mastery": 0.6129,
+    "recallNow": 0.6429,
+    "stabilityDays": 6.9626,
+    "pace": 1.0,
+    "recalls": 2,
+    "expectedBy": "2027-01-22",
+    "state": "TOPIC_STATE_FADING"
+   }
+  },
+  "areas": {
+   "calculus": {
+    "sure": 2,
+    "sureWrong": 1,
+    "unsure": 0,
+    "unsureRight": 0,
+    "pace": 1.0,
+    "recalls": 2,
+    "declared": "FLUENCY_WORKING",
+    "shown": "FLUENCY_UNSPECIFIED",
+    "overconfident": false,
+    "underconfident": false
+   }
+  },
+  "verdicts": {
+   "jacobian-matrix": "CheckFirst"
+  },
+  "proposals": [
+   [
+    "jacobian-matrix",
+    "REFRESHER_REASON_FADED"
+   ]
+  ],
+  "helps": [],
+  "mixUps": []
+ }
+}

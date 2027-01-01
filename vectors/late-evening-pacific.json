@@ -1,0 +1,109 @@
+{
+ "now": "2027-01-07T18:00:00+00:00",
+ "nextLesson": [],
+ "topics": [
+  {
+   "topicId": "tides",
+   "name": "tides",
+   "areaId": "oceanography"
+  }
+ ],
+ "events": [
+  {
+   "eventId": "late-evening-pacific-001",
+   "at": "2027-01-01T18:00:00+00:00",
+   "topicIds": [
+    "tides"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   },
+   "utcOffsetMinutes": -480
+  },
+  {
+   "eventId": "late-evening-pacific-002",
+   "at": "2027-01-02T01:00:00+00:00",
+   "topicIds": [
+    "tides"
+   ],
+   "answer": {
+    "checkId": "q2",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   },
+   "utcOffsetMinutes": -480
+  },
+  {
+   "eventId": "late-evening-pacific-003",
+   "at": "2027-01-03T23:30:00+00:00",
+   "topicIds": [
+    "tides"
+   ],
+   "help": {
+    "kind": "hint"
+   },
+   "utcOffsetMinutes": -480
+  },
+  {
+   "eventId": "late-evening-pacific-004",
+   "at": "2027-01-04T00:30:00+00:00",
+   "topicIds": [
+    "tides"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   },
+   "utcOffsetMinutes": -480
+  },
+  {
+   "eventId": "late-evening-pacific-005",
+   "at": "2027-01-06T18:00:00+00:00",
+   "topicIds": [
+    "tides"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   },
+   "utcOffsetMinutes": -480
+  }
+ ],
+ "expected": {
+  "topics": {
+   "tides": {
+    "mastery": 0.796,
+    "recallNow": 0.9886,
+    "stabilityDays": 10.1161,
+    "pace": 1.0,
+    "recalls": 1,
+    "expectedBy": "2027-01-31",
+    "state": "TOPIC_STATE_DEVELOPING"
+   }
+  },
+  "areas": {
+   "oceanography": {
+    "sure": 0,
+    "sureWrong": 0,
+    "unsure": 0,
+    "unsureRight": 0,
+    "pace": 1.0,
+    "recalls": 1
+   }
+  },
+  "verdicts": {
+   "tides": null
+  },
+  "proposals": [],
+  "helps": [],
+  "mixUps": []
+ }
+}

@@ -1,0 +1,493 @@
+{
+ "now": "2027-01-14T18:00:00+00:00",
+ "nextLesson": [],
+ "topics": [
+  {
+   "topicId": "limits",
+   "name": "limits",
+   "areaId": "calculus"
+  },
+  {
+   "topicId": "chain-rule",
+   "name": "chain rule",
+   "areaId": "calculus"
+  },
+  {
+   "topicId": "integrals",
+   "name": "integrals",
+   "areaId": "calculus"
+  },
+  {
+   "topicId": "series",
+   "name": "series",
+   "areaId": "calculus"
+  },
+  {
+   "topicId": "matrices",
+   "name": "matrices",
+   "areaId": "algebra"
+  }
+ ],
+ "events": [
+  {
+   "eventId": "fast-fading-001",
+   "at": "2027-01-01T15:00:00+00:00",
+   "topicIds": [
+    "limits"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "fast-fading-002",
+   "at": "2027-01-01T15:01:00+00:00",
+   "topicIds": [
+    "chain-rule"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "fast-fading-003",
+   "at": "2027-01-01T15:02:00+00:00",
+   "topicIds": [
+    "integrals"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "fast-fading-004",
+   "at": "2027-01-01T15:03:00+00:00",
+   "topicIds": [
+    "series"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "fast-fading-005",
+   "at": "2027-01-03T15:00:00+00:00",
+   "topicIds": [
+    "limits"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM"
+   }
+  },
+  {
+   "eventId": "fast-fading-006",
+   "at": "2027-01-03T15:01:00+00:00",
+   "topicIds": [
+    "chain-rule"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "fast-fading-007",
+   "at": "2027-01-03T15:02:00+00:00",
+   "topicIds": [
+    "integrals"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "fast-fading-008",
+   "at": "2027-01-03T15:03:00+00:00",
+   "topicIds": [
+    "series"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "fast-fading-009",
+   "at": "2027-01-05T15:00:00+00:00",
+   "topicIds": [
+    "limits"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "fast-fading-010",
+   "at": "2027-01-05T15:01:00+00:00",
+   "topicIds": [
+    "chain-rule"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "fast-fading-011",
+   "at": "2027-01-05T15:02:00+00:00",
+   "topicIds": [
+    "integrals"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "fast-fading-012",
+   "at": "2027-01-05T15:03:00+00:00",
+   "topicIds": [
+    "series"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM"
+   }
+  },
+  {
+   "eventId": "fast-fading-013",
+   "at": "2027-01-07T15:00:00+00:00",
+   "topicIds": [
+    "limits"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "fast-fading-014",
+   "at": "2027-01-07T15:01:00+00:00",
+   "topicIds": [
+    "chain-rule"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "fast-fading-015",
+   "at": "2027-01-07T15:02:00+00:00",
+   "topicIds": [
+    "integrals"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM"
+   }
+  },
+  {
+   "eventId": "fast-fading-016",
+   "at": "2027-01-07T15:03:00+00:00",
+   "topicIds": [
+    "series"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "fast-fading-017",
+   "at": "2027-01-09T15:00:00+00:00",
+   "topicIds": [
+    "limits"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "fast-fading-018",
+   "at": "2027-01-09T15:01:00+00:00",
+   "topicIds": [
+    "chain-rule"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM"
+   }
+  },
+  {
+   "eventId": "fast-fading-019",
+   "at": "2027-01-09T15:02:00+00:00",
+   "topicIds": [
+    "integrals"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "fast-fading-020",
+   "at": "2027-01-09T15:03:00+00:00",
+   "topicIds": [
+    "series"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "fast-fading-021",
+   "at": "2027-01-11T15:00:00+00:00",
+   "topicIds": [
+    "limits"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM"
+   }
+  },
+  {
+   "eventId": "fast-fading-022",
+   "at": "2027-01-11T15:01:00+00:00",
+   "topicIds": [
+    "chain-rule"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "fast-fading-023",
+   "at": "2027-01-11T15:02:00+00:00",
+   "topicIds": [
+    "integrals"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "fast-fading-024",
+   "at": "2027-01-11T15:03:00+00:00",
+   "topicIds": [
+    "series"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "fast-fading-025",
+   "at": "2027-01-13T15:00:00+00:00",
+   "topicIds": [
+    "limits"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "fast-fading-026",
+   "at": "2027-01-13T15:01:00+00:00",
+   "topicIds": [
+    "chain-rule"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "fast-fading-027",
+   "at": "2027-01-13T15:02:00+00:00",
+   "topicIds": [
+    "integrals"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "fast-fading-028",
+   "at": "2027-01-13T15:03:00+00:00",
+   "topicIds": [
+    "series"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM"
+   }
+  },
+  {
+   "eventId": "fast-fading-029",
+   "at": "2027-01-01T15:30:00+00:00",
+   "topicIds": [
+    "matrices"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "fast-fading-030",
+   "at": "2027-01-13T15:30:00+00:00",
+   "topicIds": [
+    "matrices"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  }
+ ],
+ "expected": {
+  "topics": {
+   "limits": {
+    "mastery": 0.6819,
+    "recallNow": 0.9413,
+    "stabilityDays": 4.8635,
+    "pace": 0.4219,
+    "recalls": 6,
+    "expectedBy": "2027-01-18"
+   },
+   "chain-rule": {
+    "mastery": 0.7953,
+    "recallNow": 0.9698,
+    "stabilityDays": 9.8943,
+    "pace": 0.4219,
+    "recalls": 6,
+    "expectedBy": "2027-01-23"
+   },
+   "integrals": {
+    "mastery": 0.8394,
+    "recallNow": 0.9771,
+    "stabilityDays": 13.1652,
+    "pace": 0.4219,
+    "recalls": 6,
+    "expectedBy": "2027-01-26"
+   },
+   "series": {
+    "mastery": 0.5703,
+    "recallNow": 0.8689,
+    "stabilityDays": 1.9235,
+    "pace": 0.4219,
+    "recalls": 6,
+    "expectedBy": "2027-01-15",
+    "state": "TOPIC_STATE_SHAKY"
+   },
+   "matrices": {
+    "mastery": 0.657,
+    "recallNow": 0.9952,
+    "stabilityDays": 26.8733,
+    "pace": 1.0,
+    "recalls": 1,
+    "expectedBy": "2027-03-19"
+   }
+  },
+  "areas": {
+   "algebra": {
+    "sure": 0,
+    "sureWrong": 0,
+    "unsure": 0,
+    "unsureRight": 0,
+    "pace": 1.0,
+    "recalls": 1
+   },
+   "calculus": {
+    "sure": 0,
+    "sureWrong": 0,
+    "unsure": 0,
+    "unsureRight": 0,
+    "pace": 0.4219,
+    "recalls": 24
+   }
+  },
+  "verdicts": {},
+  "proposals": [
+   [
+    "series",
+    "REFRESHER_REASON_WEAK"
+   ],
+   [
+    "limits",
+    "REFRESHER_REASON_WEAK"
+   ]
+  ],
+  "helps": [],
+  "mixUps": []
+ }
+}

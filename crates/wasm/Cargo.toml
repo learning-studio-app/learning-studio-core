@@ -1,0 +1,22 @@
+[package]
+name = "learning-studio-wasm"
+description = "The core for the plugin, as WebAssembly in Node"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+js-sys = { version = "0.3", default-features = false }
+learning-studio-core = { path = "../core" }
+serde.workspace = true
+serde_json.workspace = true
+# Must match the version of the command line tool in tools/build-wasm.sh.
+wasm-bindgen = "=0.2.132"
+
+# SQLite for the browser-less wasm target, with its clock and randomness taken from JS.
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+sqlite-wasm-rs = { version = "0.7.1", features = ["wasm-bindgen"] }

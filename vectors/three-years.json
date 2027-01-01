@@ -1,0 +1,400 @@
+{
+ "now": "2027-01-02T18:00:00+00:00",
+ "nextLesson": [],
+ "topics": [
+  {
+   "topicId": "vectors",
+   "name": "vectors",
+   "areaId": "linear-algebra"
+  },
+  {
+   "topicId": "eigenvalues",
+   "name": "eigenvalues",
+   "areaId": "linear-algebra"
+  },
+  {
+   "topicId": "determinant",
+   "name": "determinant",
+   "areaId": "linear-algebra"
+  },
+  {
+   "topicId": "rank",
+   "name": "rank",
+   "areaId": "linear-algebra"
+  }
+ ],
+ "events": [
+  {
+   "eventId": "three-years-001",
+   "at": "2024-01-02T15:00:00+00:00",
+   "topicIds": [
+    "vectors"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "three-years-002",
+   "at": "2024-01-04T15:00:00+00:00",
+   "topicIds": [
+    "vectors"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "three-years-003",
+   "at": "2024-01-09T15:00:00+00:00",
+   "topicIds": [
+    "vectors"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "three-years-004",
+   "at": "2024-01-21T15:00:00+00:00",
+   "topicIds": [
+    "vectors"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "three-years-005",
+   "at": "2024-01-02T15:01:00+00:00",
+   "topicIds": [
+    "eigenvalues"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "three-years-006",
+   "at": "2024-01-04T15:01:00+00:00",
+   "topicIds": [
+    "eigenvalues"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "three-years-007",
+   "at": "2024-01-09T15:01:00+00:00",
+   "topicIds": [
+    "eigenvalues"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "three-years-008",
+   "at": "2024-01-21T15:01:00+00:00",
+   "topicIds": [
+    "eigenvalues"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "three-years-009",
+   "at": "2024-01-02T15:02:00+00:00",
+   "topicIds": [
+    "determinant"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "three-years-010",
+   "at": "2024-01-04T15:02:00+00:00",
+   "topicIds": [
+    "determinant"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "three-years-011",
+   "at": "2024-01-09T15:02:00+00:00",
+   "topicIds": [
+    "determinant"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "three-years-012",
+   "at": "2024-01-21T15:02:00+00:00",
+   "topicIds": [
+    "determinant"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "three-years-013",
+   "at": "2024-01-02T15:03:00+00:00",
+   "topicIds": [
+    "rank"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "three-years-014",
+   "at": "2024-01-04T15:03:00+00:00",
+   "topicIds": [
+    "rank"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "three-years-015",
+   "at": "2024-01-09T15:03:00+00:00",
+   "topicIds": [
+    "rank"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "three-years-016",
+   "at": "2024-01-21T15:03:00+00:00",
+   "topicIds": [
+    "rank"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "three-years-017",
+   "at": "2027-01-02T15:00:00+00:00",
+   "topicIds": [
+    "vectors"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "three-years-018",
+   "at": "2027-01-02T15:01:00+00:00",
+   "topicIds": [
+    "eigenvalues"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM"
+   }
+  },
+  {
+   "eventId": "three-years-019",
+   "at": "2027-01-02T15:02:00+00:00",
+   "topicIds": [
+    "eigenvalues"
+   ],
+   "help": {
+    "kind": "worked-example"
+   }
+  },
+  {
+   "eventId": "three-years-020",
+   "at": "2027-01-02T15:03:00+00:00",
+   "topicIds": [
+    "eigenvalues"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 2,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "three-years-021",
+   "at": "2027-01-02T15:04:00+00:00",
+   "topicIds": [
+    "determinant"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM"
+   }
+  },
+  {
+   "eventId": "three-years-022",
+   "at": "2027-01-02T15:05:00+00:00",
+   "topicIds": [
+    "determinant"
+   ],
+   "help": {
+    "kind": "hint"
+   }
+  },
+  {
+   "eventId": "three-years-023",
+   "at": "2027-01-02T15:06:00+00:00",
+   "topicIds": [
+    "determinant"
+   ],
+   "answer": {
+    "checkId": "q2",
+    "attempt": 2,
+    "confidence": "CONFIDENCE_LOW"
+   }
+  },
+  {
+   "eventId": "three-years-024",
+   "at": "2027-01-02T15:07:00+00:00",
+   "topicIds": [
+    "rank"
+   ],
+   "question": {
+    "text": "what was rank again?"
+   }
+  }
+ ],
+ "expected": {
+  "topics": {
+   "vectors": {
+    "mastery": 0.8823,
+    "recallNow": 1.0,
+    "stabilityDays": 713.8146,
+    "pace": 1.0,
+    "recalls": 4,
+    "expectedBy": "2031-09-10",
+    "state": "TOPIC_STATE_STRONG"
+   },
+   "eigenvalues": {
+    "mastery": 0.645,
+    "recallNow": 0.9989,
+    "stabilityDays": 13.6332,
+    "pace": 1.0,
+    "recalls": 4,
+    "expectedBy": "2027-02-04",
+    "state": "TOPIC_STATE_SHAKY"
+   },
+   "determinant": {
+    "mastery": 0.4076,
+    "recallNow": 0.999,
+    "stabilityDays": 13.6332,
+    "pace": 1.0,
+    "recalls": 4,
+    "expectedBy": "2027-02-04",
+    "state": "TOPIC_STATE_SHAKY"
+   },
+   "rank": {
+    "mastery": 0.8319,
+    "recallNow": 0.39,
+    "stabilityDays": 45.3171,
+    "pace": 1.0,
+    "recalls": 3,
+    "expectedBy": "2024-05-09",
+    "state": "TOPIC_STATE_FADING"
+   }
+  },
+  "areas": {
+   "linear-algebra": {
+    "sure": 16,
+    "sureWrong": 0,
+    "unsure": 0,
+    "unsureRight": 0,
+    "pace": 1.0,
+    "recalls": 15
+   }
+  },
+  "verdicts": {
+   "vectors": "StillThere",
+   "eigenvalues": "Faded",
+   "determinant": "Lost",
+   "rank": "CheckFirst"
+  },
+  "proposals": [
+   [
+    "determinant",
+    "REFRESHER_REASON_LOST"
+   ],
+   [
+    "rank",
+    "REFRESHER_REASON_FADED"
+   ],
+   [
+    "eigenvalues",
+    "REFRESHER_REASON_FADED"
+   ]
+  ],
+  "helps": [],
+  "mixUps": []
+ }
+}

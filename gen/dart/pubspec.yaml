@@ -1,0 +1,11 @@
+name: learning_studio_proto
+description: The generated structures, as Dart.
+publish_to: none
+version: 0.1.0
+environment:
+  sdk: ^3.9.0
+dependencies:
+  fixnum: ^1.1.0
+  protobuf: ^6.1.0
+dev_dependencies:
+  protoc_plugin: 25.1.0

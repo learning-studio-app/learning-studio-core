@@ -1,0 +1,178 @@
+{
+ "now": "2027-01-12T18:00:00+00:00",
+ "nextLesson": [
+  "posterior"
+ ],
+ "topics": [
+  {
+   "topicId": "bayes-rule",
+   "name": "bayes rule",
+   "areaId": "probability"
+  },
+  {
+   "topicId": "independence",
+   "name": "independence",
+   "areaId": "probability"
+  },
+  {
+   "topicId": "posterior",
+   "name": "posterior",
+   "areaId": "probability",
+   "prerequisites": [
+    "bayes-rule"
+   ]
+  }
+ ],
+ "events": [
+  {
+   "eventId": "overconfident-001",
+   "at": "2027-01-01T15:00:00+00:00",
+   "topicIds": [
+    "independence"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "overconfident-002",
+   "at": "2027-01-01T15:05:00+00:00",
+   "topicIds": [
+    "bayes-rule"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH"
+   }
+  },
+  {
+   "eventId": "overconfident-003",
+   "at": "2027-01-02T15:00:00+00:00",
+   "topicIds": [
+    "bayes-rule"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 2,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "overconfident-004",
+   "at": "2027-01-03T15:00:00+00:00",
+   "topicIds": [
+    "independence"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH"
+   }
+  },
+  {
+   "eventId": "overconfident-005",
+   "at": "2027-01-04T15:00:00+00:00",
+   "topicIds": [
+    "bayes-rule"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH"
+   }
+  },
+  {
+   "eventId": "overconfident-006",
+   "at": "2027-01-05T15:00:00+00:00",
+   "topicIds": [
+    "independence"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "overconfident-007",
+   "at": "2027-01-06T15:00:00+00:00",
+   "topicIds": [
+    "bayes-rule"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH"
+   }
+  },
+  {
+   "eventId": "overconfident-008",
+   "at": "2027-01-06T15:05:00+00:00",
+   "topicIds": [
+    "independence"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  }
+ ],
+ "expected": {
+  "topics": {
+   "independence": {
+    "mastery": 0.6849,
+    "recallNow": 0.9082,
+    "stabilityDays": 6.758,
+    "pace": 1.0,
+    "recalls": 3,
+    "expectedBy": "2027-01-22",
+    "state": "TOPIC_STATE_DEVELOPING"
+   },
+   "bayes-rule": {
+    "mastery": 0.161,
+    "recallNow": 0.352,
+    "stabilityDays": 0.2032,
+    "pace": 1.0,
+    "recalls": 2,
+    "expectedBy": "2027-01-07",
+    "state": "TOPIC_STATE_SHAKY"
+   }
+  },
+  "areas": {
+   "probability": {
+    "sure": 7,
+    "sureWrong": 4,
+    "unsure": 0,
+    "unsureRight": 0,
+    "pace": 1.0,
+    "recalls": 5,
+    "overconfident": true,
+    "underconfident": false,
+    "shown": "FLUENCY_SOME",
+    "declared": "FLUENCY_UNSPECIFIED"
+   }
+  },
+  "verdicts": {
+   "bayes-rule": null,
+   "independence": null
+  },
+  "proposals": [
+   [
+    "bayes-rule",
+    "REFRESHER_REASON_WEAK"
+   ]
+  ],
+  "helps": [],
+  "mixUps": [
+   "bayes-rule"
+  ]
+ }
+}
