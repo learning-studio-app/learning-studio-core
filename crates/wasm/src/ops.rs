@@ -88,6 +88,12 @@ struct Step {
 }
 
 #[derive(Deserialize)]
+struct Question {
+    question: String,
+    args: Value,
+}
+
+#[derive(Deserialize)]
 struct Nudge {
     lesson: Context,
     kind: NudgeKind,
@@ -308,6 +314,13 @@ pub fn call(
             let next = &a.next_lesson_topics;
             let list = context::refresher_list(&history, next, a.now, a.utc_offset_minutes);
             json::value(list)?
+        }
+
+        "teach" => {
+            let a: Question = args(input)?;
+            let (events, topics) = knowledge(files)?;
+            let history = History::new(&events, &topics, &params);
+            rules::teach::ask(&history, &a.question, a.args)?
         }
 
         "readTopics" => {

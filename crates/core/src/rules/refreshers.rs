@@ -117,6 +117,17 @@ impl History<'_> {
             .collect()
     }
 
+    /// Refreshers done within the last while, newest first.
+    pub fn done_refreshers(&self, now: Millis) -> Vec<&Refresher> {
+        let mut done: Vec<Latest> = latest(&self.events)
+            .into_values()
+            .filter(|l| l.r.status() == RefresherStatus::Done)
+            .filter(|l| days_between(l.at, now) <= self.params.done_days)
+            .collect();
+        done.sort_by_key(|l| std::cmp::Reverse(l.at));
+        done.into_iter().map(|l| l.r).collect()
+    }
+
     pub fn propose_refreshers(&self, next_lesson_topics: &[String], now: Millis) -> Vec<Proposal> {
         let (history, params) = (self, &self.params);
         let backlog = latest(&history.events);
@@ -192,13 +203,16 @@ impl History<'_> {
         found.into_iter().map(|(_, _, p)| p).collect()
     }
 
-    pub fn offer_refresher(&self, lesson: &Context, now: Millis) -> Option<Refresher> {
-        let events = &self.events;
-        let had_one = events.iter().any(|(_, e)| {
+    /// A lesson's turn is over once a refresher was offered, done, snoozed or dismissed in it.
+    pub(super) fn had_refresher(&self, lesson: &Context) -> bool {
+        self.events.iter().any(|(_, e)| {
             matches!(&e.what, Some(What::Refresher(r)) if r.status() != RefresherStatus::Planned)
                 && same_lesson(e.context.as_ref(), lesson)
-        });
-        if had_one {
+        })
+    }
+
+    pub fn offer_refresher(&self, lesson: &Context, now: Millis) -> Option<Refresher> {
+        if self.had_refresher(lesson) {
             return None;
         }
         let due = |r: &Refresher| r.due.as_ref().and_then(millis).unwrap_or_default();

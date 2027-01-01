@@ -10,6 +10,7 @@ mod nudges;
 mod params;
 mod refreshers;
 mod returning;
+pub mod teach;
 
 pub use beliefs::{AreaBelief, Beliefs, MixUp, VERSION, WhatHelps, beliefs, expected_recall};
 pub use history::History;

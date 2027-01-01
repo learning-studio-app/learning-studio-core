@@ -1,0 +1,78 @@
+{
+ "about": "The same learner after erasing everything.",
+ "topics": [
+  {
+   "topicId": "ad.jacobian",
+   "name": "jacobian",
+   "areaId": "ad"
+  },
+  {
+   "topicId": "ad.chain",
+   "name": "chain",
+   "areaId": "ad"
+  },
+  {
+   "topicId": "ad.jvp",
+   "name": "jvp",
+   "areaId": "ad"
+  },
+  {
+   "topicId": "ad.vjp",
+   "name": "vjp",
+   "areaId": "ad"
+  },
+  {
+   "topicId": "ad.hessian",
+   "name": "hessian",
+   "areaId": "ad",
+   "prerequisites": [
+    "ad.jacobian"
+   ]
+  }
+ ],
+ "turns": [
+  {
+   "events": [],
+   "ask": "opening",
+   "args": {
+    "lesson": {
+     "courseId": "c",
+     "lectureId": "L01"
+    },
+    "lessonTopics": [
+     "ad.chain"
+    ],
+    "now": 1798797660000,
+    "nudges": true,
+    "paused": false
+   },
+   "lines": [
+    "F1"
+   ]
+  },
+  {
+   "events": [],
+   "ask": "step",
+   "args": {
+    "lesson": {
+     "courseId": "c",
+     "lectureId": "L01"
+    },
+    "lessonTopics": [
+     "ad.chain"
+    ],
+    "now": 1798797720000,
+    "nudges": true,
+    "paused": false,
+    "stepTopics": [
+     "ad.chain"
+    ]
+   },
+   "lines": [],
+   "expect": {
+    "checkFirst": false,
+    "depth": "FLUENCY_UNSPECIFIED"
+   }
+  }
+ ]
+}

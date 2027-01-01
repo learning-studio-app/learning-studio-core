@@ -35,6 +35,7 @@ enum Event_What {
   refresher,
   pageEdit,
   noteTaken,
+  told,
   notSet
 }
 
@@ -59,6 +60,7 @@ class Event extends $pb.GeneratedMessage {
     Refresher? refresher,
     PageEdit? pageEdit,
     NoteTaken? noteTaken,
+    Told? told,
   }) {
     final result = Event._();
     if (eventId != null) result.eventId = eventId;
@@ -79,6 +81,7 @@ class Event extends $pb.GeneratedMessage {
     if (refresher != null) result.refresher = refresher;
     if (pageEdit != null) result.pageEdit = pageEdit;
     if (noteTaken != null) result.noteTaken = noteTaken;
+    if (told != null) result.told = told;
     return result;
   }
 
@@ -104,6 +107,7 @@ class Event extends $pb.GeneratedMessage {
     19: Event_What.refresher,
     20: Event_What.pageEdit,
     21: Event_What.noteTaken,
+    22: Event_What.told,
     0: Event_What.notSet
   };
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
@@ -111,7 +115,7 @@ class Event extends $pb.GeneratedMessage {
       package:
           const $pb.PackageName(_omitMessageNames ? '' : 'learning_studio.v1'),
       createEmptyInstance: Event.$_createMessage)
-    ..oo(0, [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21])
+    ..oo(0, [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22])
     ..aOS(1, _omitFieldNames ? '' : 'eventId')
     ..aOM<$0.Timestamp>(2, _omitFieldNames ? '' : 'at',
         subBuilder: $0.Timestamp.$_createMessage)
@@ -146,6 +150,8 @@ class Event extends $pb.GeneratedMessage {
         subBuilder: PageEdit.$_createMessage)
     ..aOM<NoteTaken>(21, _omitFieldNames ? '' : 'noteTaken',
         subBuilder: NoteTaken.$_createMessage)
+    ..aOM<Told>(22, _omitFieldNames ? '' : 'told',
+        subBuilder: Told.$_createMessage)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -180,6 +186,7 @@ class Event extends $pb.GeneratedMessage {
   @$pb.TagNumber(19)
   @$pb.TagNumber(20)
   @$pb.TagNumber(21)
+  @$pb.TagNumber(22)
   Event_What whichWhat() => _Event_WhatByTag[$_whichOneof(0)]!;
   @$pb.TagNumber(10)
   @$pb.TagNumber(11)
@@ -193,6 +200,7 @@ class Event extends $pb.GeneratedMessage {
   @$pb.TagNumber(19)
   @$pb.TagNumber(20)
   @$pb.TagNumber(21)
+  @$pb.TagNumber(22)
   void clearWhat() => $_clearField($_whichOneof(0));
 
   @$pb.TagNumber(1)
@@ -381,6 +389,17 @@ class Event extends $pb.GeneratedMessage {
   void clearNoteTaken() => $_clearField(21);
   @$pb.TagNumber(21)
   NoteTaken ensureNoteTaken() => $_ensure(17);
+
+  @$pb.TagNumber(22)
+  Told get told => $_getN(18);
+  @$pb.TagNumber(22)
+  set told(Told value) => $_setField(22, value);
+  @$pb.TagNumber(22)
+  $core.bool hasTold() => $_has(18);
+  @$pb.TagNumber(22)
+  void clearTold() => $_clearField(22);
+  @$pb.TagNumber(22)
+  Told ensureTold() => $_ensure(18);
 }
 
 class Answer extends $pb.GeneratedMessage {
@@ -2178,6 +2197,87 @@ class PageEdit extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(4)
   $pb.PbList<$core.String> get evidence => $_getList(3);
+}
+
+/// Something the app or plugin said from a belief, by its line id in the app's UX spec.
+class Told extends $pb.GeneratedMessage {
+  factory Told({
+    $core.String? lineId,
+    $core.String? areaId,
+    $core.String? choice,
+  }) {
+    final result = Told._();
+    if (lineId != null) result.lineId = lineId;
+    if (areaId != null) result.areaId = areaId;
+    if (choice != null) result.choice = choice;
+    return result;
+  }
+
+  Told._();
+
+  factory Told.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      Told()..mergeFromBuffer(data, registry);
+  factory Told.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      Told()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'Told',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'learning_studio.v1'),
+      createEmptyInstance: Told.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'lineId')
+    ..aOS(2, _omitFieldNames ? '' : 'areaId')
+    ..aOS(3, _omitFieldNames ? '' : 'choice')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Told clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Told copyWith(void Function(Told) updates) =>
+      super.copyWith((message) => updates(message as Told)) as Told;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use Told() / Told.new instead')
+  static Told create() => Told._();
+  static $pb.GeneratedMessage $_createMessage() => Told._();
+  @$core.override
+  Told createEmptyInstance() => Told._();
+  @$core.pragma('dart2js:noInline')
+  static Told getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<Told>(Told.$_createMessage);
+  static Told? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get lineId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set lineId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasLineId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearLineId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get areaId => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set areaId($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasAreaId() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearAreaId() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get choice => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set choice($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasChoice() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearChoice() => $_clearField(3);
 }
 
 class NoteTaken extends $pb.GeneratedMessage {

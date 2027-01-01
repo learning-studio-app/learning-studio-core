@@ -114,6 +114,80 @@ export interface RefresherList {
   /** Lost, never settled or weak. */
   worthAnotherLook: RefresherItem[];
   rest: RefresherItem[];
+  /** Newest first. */
+  doneLately: RefresherItem[];
+}
+
+export type LineId =
+  | 'F1' | 'F2' | 'F3' | 'A1' | 'A2' | 'O1' | 'O2' | 'O3' | 'S1' | 'S2' | 'S3' | 'S4'
+  | 'V1' | 'V2' | 'V3' | 'V4' | 'W1' | 'C1' | 'C2' | 'C3' | 'M1' | 'M2' | 'H1' | 'NPlan' | 'NOne';
+
+/** A line of the app's UX §8.9 to say, with what goes into its blanks. */
+export interface Line {
+  id: LineId;
+  topicId: string | null;
+  areaId: string | null;
+  /** C1, C2: sure answers wrong. C3: unsure right. M1, M2: right without help. W1: days wrong. */
+  count: number | null;
+  /** What `count` is out of. NOne: how many wait. */
+  of: number | null;
+  /** Time away, in days. */
+  days: number | null;
+  /** Such as "20 Nov": when last used, for W1 when last wrong. */
+  date: string | null;
+  minutes: number | null;
+  /** M1, M2: what the learner said. */
+  declared: FluencyJson | null;
+}
+
+/** When a teaching question is asked, and of which lesson. */
+export interface Moment {
+  /** The lesson being taught, or the next one when asked from Today. */
+  lesson: ContextJson;
+  /** All of that lesson's topics. */
+  lessonTopics?: string[];
+  now: Millis;
+  utcOffsetMinutes?: number;
+  /** Suggestions are on. Off unless said. */
+  nudges?: boolean;
+  /** Every answer is empty while paused. */
+  paused?: boolean;
+}
+
+/**
+ * What the teacher does differently. Nothing is recorded: append what you showed (`told`,
+ * `nudge`, `declared`, `refresher`), with the lesson in the event's context.
+ */
+export interface Teach {
+  today(args: Moment & { alsoWaiting?: number }): {
+    line: Line | null;
+    refresher: RefresherItem | null;
+    leads: boolean;
+    waiting: number;
+  };
+  opening(args: Moment): { lines: Line[]; refresher: RefresherItem | null; fluency: Line | null };
+  fluencyReply(args: Moment & { level: FluencyJson }): 'F2' | 'F3' | null;
+  /** Ask when the step opens. The topics are the step's. */
+  step(args: Moment & { stepTopics: string[] }): {
+    line: Line | null;
+    depth: FluencyJson;
+    checkFirst: boolean;
+    oneMoreCheck: string | null;
+    returnCheck: string | null;
+    beforeThis: string | null;
+  };
+  beforeReveal(args: Moment & { topics: string[]; confidence: 'CONFIDENCE_LOW' | 'CONFIDENCE_MEDIUM' | 'CONFIDENCE_HIGH' }): Line | null;
+  /** After the answer's event is appended. */
+  afterAnswer(args: Moment & { answerEventId: string; triedFirst?: boolean }): {
+    line: Line | null;
+    foldExplanation: boolean;
+    dropOneMoreCheck: boolean;
+    showBridge: boolean;
+  };
+  /** The closing line of a refresher run on a topic. */
+  closing(args: Moment & { topicId: string }): Line | null;
+  lostMe(args: Moment): { line: Line; kind: string } | null;
+  recap(args: Moment): Line | null;
 }
 
 export interface ContextRequest {
@@ -226,6 +300,7 @@ export interface Erased {
 }
 
 export interface Core {
+  teach: Teach;
   appendEvent(event: EventJson): void;
   /** One write per month. Events already there are not repeated. None are written if any is refused. */
   appendEvents(events: EventJson[]): void;

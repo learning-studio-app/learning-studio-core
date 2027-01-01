@@ -24,6 +24,7 @@ message Event {
     Refresher refresher = 19;      // planned, done, snoozed or dismissed
     PageEdit page_edit = 20;       // the teacher's old and new sentence
     NoteTaken note_taken = 21;     // you wrote something; not proof of skill
+    Told told = 22;                // a line about you was shown, so it isn't repeated
   }
 }
 message Answer {
@@ -130,7 +131,7 @@ message Exercise {
 
 message Declared {
   string area_id = 1;
-  Fluency level = 2;
+  Fluency level = 2;               // unspecified when they skipped the question
 }
 
 message Correction {
@@ -224,6 +225,13 @@ message PageEdit {
   string old_text = 2;
   string new_text = 3;
   repeated string evidence = 4;
+}
+
+// Something the app or plugin said from a belief, by its line id in the app's UX spec.
+message Told {
+  string line_id = 1;              // such as M1
+  string area_id = 2;              // the subject, when it was about one
+  string choice = 3;               // what they picked, if anything
 }
 
 message NoteTaken {

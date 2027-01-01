@@ -1719,6 +1719,9 @@ impl serde::Serialize for Event {
                 event::What::NoteTaken(v) => {
                     struct_ser.serialize_field("noteTaken", v)?;
                 }
+                event::What::Told(v) => {
+                    struct_ser.serialize_field("told", v)?;
+                }
             }
         }
         struct_ser.end()
@@ -1754,6 +1757,7 @@ impl<'de> serde::Deserialize<'de> for Event {
             "pageEdit",
             "note_taken",
             "noteTaken",
+            "told",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -1776,6 +1780,7 @@ impl<'de> serde::Deserialize<'de> for Event {
             Refresher,
             PageEdit,
             NoteTaken,
+            Told,
             __SkipField__,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
@@ -1816,6 +1821,7 @@ impl<'de> serde::Deserialize<'de> for Event {
                             "refresher" => Ok(GeneratedField::Refresher),
                             "pageEdit" | "page_edit" => Ok(GeneratedField::PageEdit),
                             "noteTaken" | "note_taken" => Ok(GeneratedField::NoteTaken),
+                            "told" => Ok(GeneratedField::Told),
                             _ => Ok(GeneratedField::__SkipField__),
                         }
                     }
@@ -1964,6 +1970,13 @@ impl<'de> serde::Deserialize<'de> for Event {
                                 return Err(serde::de::Error::duplicate_field("noteTaken"));
                             }
                             what__ = map_.next_value::<::std::option::Option<_>>()?.map(event::What::NoteTaken)
+;
+                        }
+                        GeneratedField::Told => {
+                            if what__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("told"));
+                            }
+                            what__ = map_.next_value::<::std::option::Option<_>>()?.map(event::What::Told)
 ;
                         }
                         GeneratedField::__SkipField__ => {
@@ -4228,6 +4241,137 @@ impl<'de> serde::Deserialize<'de> for Stroke {
             }
         }
         deserializer.deserialize_struct("learning_studio.v1.Stroke", FIELDS, GeneratedVisitor)
+    }
+}
+impl serde::Serialize for Told {
+    #[allow(deprecated)]
+    fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        use serde::ser::SerializeStruct;
+        let mut len = 0;
+        if !self.line_id.is_empty() {
+            len += 1;
+        }
+        if !self.area_id.is_empty() {
+            len += 1;
+        }
+        if !self.choice.is_empty() {
+            len += 1;
+        }
+        let mut struct_ser = serializer.serialize_struct("learning_studio.v1.Told", len)?;
+        if !self.line_id.is_empty() {
+            struct_ser.serialize_field("lineId", &self.line_id)?;
+        }
+        if !self.area_id.is_empty() {
+            struct_ser.serialize_field("areaId", &self.area_id)?;
+        }
+        if !self.choice.is_empty() {
+            struct_ser.serialize_field("choice", &self.choice)?;
+        }
+        struct_ser.end()
+    }
+}
+impl<'de> serde::Deserialize<'de> for Told {
+    #[allow(deprecated)]
+    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        const FIELDS: &[&str] = &[
+            "line_id",
+            "lineId",
+            "area_id",
+            "areaId",
+            "choice",
+        ];
+
+        #[allow(clippy::enum_variant_names)]
+        enum GeneratedField {
+            LineId,
+            AreaId,
+            Choice,
+            __SkipField__,
+        }
+        impl<'de> serde::Deserialize<'de> for GeneratedField {
+            fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
+            where
+                D: serde::Deserializer<'de>,
+            {
+                struct GeneratedVisitor;
+
+                impl serde::de::Visitor<'_> for GeneratedVisitor {
+                    type Value = GeneratedField;
+
+                    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                        write!(formatter, "expected one of: {:?}", &FIELDS)
+                    }
+
+                    #[allow(unused_variables)]
+                    fn visit_str<E>(self, value: &str) -> std::result::Result<GeneratedField, E>
+                    where
+                        E: serde::de::Error,
+                    {
+                        match value {
+                            "lineId" | "line_id" => Ok(GeneratedField::LineId),
+                            "areaId" | "area_id" => Ok(GeneratedField::AreaId),
+                            "choice" => Ok(GeneratedField::Choice),
+                            _ => Ok(GeneratedField::__SkipField__),
+                        }
+                    }
+                }
+                deserializer.deserialize_identifier(GeneratedVisitor)
+            }
+        }
+        struct GeneratedVisitor;
+        impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+            type Value = Told;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("struct learning_studio.v1.Told")
+            }
+
+            fn visit_map<V>(self, mut map_: V) -> std::result::Result<Told, V::Error>
+                where
+                    V: serde::de::MapAccess<'de>,
+            {
+                let mut line_id__ = None;
+                let mut area_id__ = None;
+                let mut choice__ = None;
+                while let Some(k) = map_.next_key()? {
+                    match k {
+                        GeneratedField::LineId => {
+                            if line_id__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("lineId"));
+                            }
+                            line_id__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::AreaId => {
+                            if area_id__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("areaId"));
+                            }
+                            area_id__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Choice => {
+                            if choice__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("choice"));
+                            }
+                            choice__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::__SkipField__ => {
+                            let _ = map_.next_value::<serde::de::IgnoredAny>()?;
+                        }
+                    }
+                }
+                Ok(Told {
+                    line_id: line_id__.unwrap_or_default(),
+                    area_id: area_id__.unwrap_or_default(),
+                    choice: choice__.unwrap_or_default(),
+                })
+            }
+        }
+        deserializer.deserialize_struct("learning_studio.v1.Told", FIELDS, GeneratedVisitor)
     }
 }
 impl serde::Serialize for Tool {

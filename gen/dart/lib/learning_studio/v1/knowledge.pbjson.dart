@@ -309,6 +309,15 @@ const Event$json = {
       '9': 0,
       '10': 'noteTaken'
     },
+    {
+      '1': 'told',
+      '3': 22,
+      '4': 1,
+      '5': 11,
+      '6': '.learning_studio.v1.Told',
+      '9': 0,
+      '10': 'told'
+    },
   ],
   '8': [
     {'1': 'what'},
@@ -335,8 +344,9 @@ final $typed_data.Uint8List eventDescriptor = $convert.base64Decode(
     'Z19zdHVkaW8udjEuTnVkZ2VIAFIFbnVkZ2USPQoJcmVmcmVzaGVyGBMgASgLMh0ubGVhcm5pbm'
     'dfc3R1ZGlvLnYxLlJlZnJlc2hlckgAUglyZWZyZXNoZXISOwoJcGFnZV9lZGl0GBQgASgLMhwu'
     'bGVhcm5pbmdfc3R1ZGlvLnYxLlBhZ2VFZGl0SABSCHBhZ2VFZGl0Ej4KCm5vdGVfdGFrZW4YFS'
-    'ABKAsyHS5sZWFybmluZ19zdHVkaW8udjEuTm90ZVRha2VuSABSCW5vdGVUYWtlbkIGCgR3aGF0'
-    'QhUKE191dGNfb2Zmc2V0X21pbnV0ZXM=');
+    'ABKAsyHS5sZWFybmluZ19zdHVkaW8udjEuTm90ZVRha2VuSABSCW5vdGVUYWtlbhIuCgR0b2xk'
+    'GBYgASgLMhgubGVhcm5pbmdfc3R1ZGlvLnYxLlRvbGRIAFIEdG9sZEIGCgR3aGF0QhUKE191dG'
+    'Nfb2Zmc2V0X21pbnV0ZXM=');
 
 @$core.Deprecated('Use answerDescriptor instead')
 const Answer$json = {
@@ -824,6 +834,21 @@ final $typed_data.Uint8List pageEditDescriptor = $convert.base64Decode(
     'CghQYWdlRWRpdBIXCgdwYWdlX2lkGAEgASgJUgZwYWdlSWQSGQoIb2xkX3RleHQYAiABKAlSB2'
     '9sZFRleHQSGQoIbmV3X3RleHQYAyABKAlSB25ld1RleHQSGgoIZXZpZGVuY2UYBCADKAlSCGV2'
     'aWRlbmNl');
+
+@$core.Deprecated('Use toldDescriptor instead')
+const Told$json = {
+  '1': 'Told',
+  '2': [
+    {'1': 'line_id', '3': 1, '4': 1, '5': 9, '10': 'lineId'},
+    {'1': 'area_id', '3': 2, '4': 1, '5': 9, '10': 'areaId'},
+    {'1': 'choice', '3': 3, '4': 1, '5': 9, '10': 'choice'},
+  ],
+};
+
+/// Descriptor for `Told`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List toldDescriptor = $convert.base64Decode(
+    'CgRUb2xkEhcKB2xpbmVfaWQYASABKAlSBmxpbmVJZBIXCgdhcmVhX2lkGAIgASgJUgZhcmVhSW'
+    'QSFgoGY2hvaWNlGAMgASgJUgZjaG9pY2U=');
 
 @$core.Deprecated('Use noteTakenDescriptor instead')
 const NoteTaken$json = {

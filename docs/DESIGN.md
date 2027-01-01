@@ -170,6 +170,43 @@ A note's id and folder carry the learner's local date.
 SQLite with FTS5, built from the files, safe to delete. It covers pages, notes, highlights
 and questions. Labels and "also called" count. A file is indexed again when its text changes.
 
+## Teaching with it (`rules/teach.rs`)
+
+The decisions of R30 U1–U9 in the app's spec, so that the app and the plugin make them alike.
+Each answer is line ids (the spec's §8.9) with facts: topic, subject, counts, days, a date,
+minutes. The host words them. A `Moment` is the lesson (on Today, the next one), its topics, now,
+whether suggestions are on and whether the teacher is paused (then every answer is empty). The
+scripts in `vectors/teaching/` are the five learners of the app's plan.
+
+The host records what happened, with the lesson in the event's context: `Told` with the line id,
+its subject as `area_id` and its topic in `topic_ids`; `Nudge` once the learner has responded;
+`Declared` (level unspecified for a skip); and every proposed refresher as `Planned`. Only what is
+recorded is "not said again".
+
+| Question | Decides |
+| --- | --- |
+| `today` | The waiting refresher on a topic the next lesson builds on, least remembered first. It leads, with A1, after 21 days away (a `default` nudge); else N-one when 3 or more things wait (`fewer_choices`); else A2 |
+| `opening` | O2 for a recurring mix-up among the lesson's topics, O1 for the refresher, O3 when the main subject's depth is working or more: at most two, in that order. F1 for the subject with most of the lesson's topics that has no `Declared` at all |
+| `step` | Asked as the step opens. Check first (S1) when each topic is strong, or unanswered in a subject at working or more. One more check (S3) when a topic is shaky or a mix-up. A prerequisite that is weak gets W1; one that has returned gets S4 and a quick check; else a fading one gets a quick check. Below working, "before this" is a prerequisite unanswered, shaky or fading |
+| `beforeReveal` | C1: marked sure, in a subject where sure answers have often been wrong (a `check_certainty` nudge) |
+| `afterAnswer` | One line: M1 or M2, else V1–V4 when this answer decided the verdict, else C2, else C3, else S2. Also whether to fold the explanation, drop the one more check, or show the bridge |
+| `closing` | A refresher's last line: the verdict, or W1 |
+| `lostMe` | The help most often followed by a right answer (H1) |
+| `recap` | The plan question (a `plan` nudge) |
+
+Choices where the spec leaves room:
+
+- A step "builds on" its topics' prerequisites, not on the step's own topics.
+- Depth is the shown fluency, else the declared one. It stays the declared one while shown is
+  lower only for lack of answers or topics and the share of right ones is as high as declared.
+- M1 is said only when the share of right answers is below what was declared; M2 when shown is
+  above it. Once per subject, ever. S1, S3, S4, W1, C2, C3 and V lines are once per lesson.
+- C2 is said only where sure answers have often been wrong. It and C3 need no suggestions on.
+- A wrong first answer to a return check gets no V line yet, only the bridge.
+- Only a refresher the next lesson needs is offered on Today and in the opening; the others stay
+  in the backlog. Away is counted from the last answer, question, help or exercise.
+- Done lately is the refreshers done in the last 30 days.
+
 ## What the teacher sees (`context.rs`)
 
 For a lesson step: the learner page, the pages and notes of this step's topics and their

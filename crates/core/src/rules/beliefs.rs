@@ -199,6 +199,26 @@ fn calibration<'a>(steps: impl Iterator<Item = &'a Step<'a>>) -> Calibration {
     c
 }
 
+/// A subject's unaided answers in order, and the topics they were on. One answer on two
+/// topics of a subject is still one answer.
+pub(super) fn unaided<'h, 'a>(
+    history: &'h History<'a>,
+    area: &str,
+) -> (BTreeMap<(Millis, &'a str), &'h Step<'a>>, BTreeSet<&'a str>) {
+    let mut topics = BTreeSet::new();
+    let mut tries = BTreeMap::new();
+    for (&id, track) in &history.tracks {
+        if history.area_of(id) != area {
+            continue;
+        }
+        for s in track.answers.iter().filter(|s| s.unaided) {
+            topics.insert(id);
+            tries.insert((s.at, s.id), s);
+        }
+    }
+    (tries, topics)
+}
+
 fn areas(history: &History, params: &Params) -> Vec<AreaBelief> {
     let mut declared: BTreeMap<&str, (Fluency, &str)> = BTreeMap::new();
     for (_, event) in &history.events {
@@ -212,18 +232,7 @@ fn areas(history: &History, params: &Params) -> Vec<AreaBelief> {
 
     ids.into_iter()
         .map(|area| {
-            // Unaided answers only. One on two topics of an area is still one answer.
-            let mut topics = BTreeSet::new();
-            let mut tries: BTreeMap<(Millis, &str), &Step> = BTreeMap::new();
-            for (id, track) in &history.tracks {
-                if history.area_of(id) != area {
-                    continue;
-                }
-                for s in track.answers.iter().filter(|s| s.unaided) {
-                    topics.insert(*id);
-                    tries.insert((s.at, s.id), s);
-                }
-            }
+            let (tries, topics) = unaided(history, area);
             let calibration = calibration(tries.values().copied());
             let mut reasons = Vec::new();
 

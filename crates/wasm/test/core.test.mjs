@@ -253,6 +253,27 @@ test('the overview and the refresher list read what is known', () => {
   assert.equal(core.refresherList([], now).rest.length, 1);
 });
 
+// The line ids an answer carries, in the order shown.
+function lineIds(answer) {
+  const found = [...(answer?.lines ?? [answer?.line]), answer?.fluency, answer];
+  return found.map((l) => (typeof l === 'string' ? l : l?.id)).filter(Boolean);
+}
+
+const learners = new URL('teaching/', vectors);
+for (const name of fs.readdirSync(learners)) {
+  test(`teaching: ${name}`, () => {
+    const script = JSON.parse(fs.readFileSync(new URL(name, learners)));
+    const core = onDisk();
+    for (const topic of script.topics) core.putTopic(topic);
+    for (const [i, turn] of script.turns.entries()) {
+      core.appendEvents(turn.events);
+      const answer = core.teach[turn.ask](turn.args);
+      assert.deepEqual(lineIds(answer), turn.lines, `turn ${i} (${turn.ask})`);
+      if (turn.expect) check(turn.expect, answer, `turn ${i}`);
+    }
+  });
+}
+
 test('nodeFiles stays inside its folder', () => {
   const base = scratch();
   const root = join(base, 'learner');

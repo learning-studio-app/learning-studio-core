@@ -37,7 +37,23 @@ export function createCore(files) {
     return JSON.parse(output);
   };
 
+  const questions = [
+    'today',
+    'opening',
+    'fluencyReply',
+    'step',
+    'beforeReveal',
+    'afterAnswer',
+    'closing',
+    'lostMe',
+    'recap',
+  ];
+  const teach = Object.fromEntries(
+    questions.map((question) => [question, (args) => call('teach', { question, args })]),
+  );
+
   return {
+    teach,
     appendEvent: (event) => void call('appendEvent', event),
     appendEvents: (events) => void call('appendEvents', events),
     readEvents: ({ from, to } = {}) => call('readEvents', { from, to }),

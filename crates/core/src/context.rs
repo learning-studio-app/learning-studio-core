@@ -9,8 +9,8 @@ use crate::error::Result;
 use crate::events::date;
 use crate::pages::{self, Kind, Page};
 use crate::proto::{
-    Belief, Confidence, Context, Event, Fluency, NudgeKind, Reason, RefresherReason, TopicState,
-    event::What,
+    Belief, Confidence, Context, Event, Fluency, NudgeKind, Reason, Refresher, RefresherReason,
+    TopicState, event::What,
 };
 use crate::rules::{AreaBelief, Beliefs, History, Verdict, WhatHelps};
 use crate::time::{DAY, Millis, local_day, millis};
@@ -95,8 +95,9 @@ pub struct TopicSummary {
     pub reasons: Vec<Reason>,
 }
 
-/// A refresher that still waits.
+/// A refresher that still waits, or was done lately.
 #[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct RefresherItem {
     pub refresher_id: String,
     pub topic_id: String,
@@ -109,12 +110,15 @@ pub struct RefresherItem {
 
 /// The waiting refreshers, each group with the least remembered first.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct RefresherList {
     /// On topics the next lesson builds on.
     pub before_next: Vec<RefresherItem>,
     /// Lost, never settled or weak.
     pub worth_another_look: Vec<RefresherItem>,
     pub rest: Vec<RefresherItem>,
+    /// Newest first.
+    pub done_lately: Vec<RefresherItem>,
 }
 
 /// A page or note, as sent: escaped and possibly cut.
@@ -377,12 +381,12 @@ fn shown_words(level: Fluency) -> Option<&'static str> {
 
 /// When it is, for dates as the learner knows them.
 #[derive(Clone, Copy)]
-struct Today {
-    day: i64,
+pub(crate) struct Today {
+    pub(crate) day: i64,
 }
 
 impl Today {
-    fn new(history: &History, now: Millis, utc_offset_minutes: Option<i32>) -> Today {
+    pub(crate) fn new(history: &History, now: Millis, utc_offset_minutes: Option<i32>) -> Today {
         let offset = utc_offset_minutes.or_else(|| history.utc_offset_minutes());
         Today {
             day: local_day(now, offset),
@@ -394,7 +398,7 @@ impl Today {
     }
 
     /// A local day such as "20 Nov", with the year only when it is not this one.
-    fn date(self, day: i64) -> String {
+    pub(crate) fn date(self, day: i64) -> String {
         const MONTHS: [&str; 12] = [
             "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
         ];
@@ -780,7 +784,7 @@ pub fn refresher_list(
     waiting.sort_by(|a, b| {
         recall(&a.topic_id)
             .total_cmp(&recall(&b.topic_id))
-            .then_with(|| a.refresher_id.cmp(&b.refresher_id))
+            .then_with(|| (&a.topic_id, &a.refresher_id).cmp(&(&b.topic_id, &b.refresher_id)))
     });
 
     let mut list = RefresherList::default();
@@ -795,17 +799,31 @@ pub fn refresher_list(
                 RefresherReason::Faded | RefresherReason::Unspecified => &mut list.rest,
             }
         };
-        group.push(RefresherItem {
-            refresher_id: r.refresher_id.clone(),
-            topic_id: r.topic_id.clone(),
-            topic: name(&names, &r.topic_id),
-            minutes: r.minutes.clamp(1, 5),
-            reason: r.reason(),
-            due: r.due.as_ref().and_then(millis),
-            last_used: today.last_used(history, &r.topic_id),
-        });
+        group.push(item(history, &names, today, r));
     }
+    let done = history.done_refreshers(now);
+    list.done_lately = done
+        .into_iter()
+        .map(|r| item(history, &names, today, r))
+        .collect();
     list
+}
+
+fn item(
+    history: &History,
+    names: &BTreeMap<&str, String>,
+    today: Today,
+    r: &Refresher,
+) -> RefresherItem {
+    RefresherItem {
+        refresher_id: r.refresher_id.clone(),
+        topic_id: r.topic_id.clone(),
+        topic: name(names, &r.topic_id),
+        minutes: r.minutes.clamp(1, 5),
+        reason: r.reason(),
+        due: r.due.as_ref().and_then(millis),
+        last_used: today.last_used(history, &r.topic_id),
+    }
 }
 
 /// `history` is of the whole log. Files are read only when pages and notes may be shared.

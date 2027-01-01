@@ -144,6 +144,14 @@ export declare type Event = Message<"learning_studio.v1.Event"> & {
      */
     value: NoteTaken;
     case: "noteTaken";
+  } | {
+    /**
+     * a line about you was shown, so it isn't repeated
+     *
+     * @generated from field: learning_studio.v1.Told told = 22;
+     */
+    value: Told;
+    case: "told";
   } | { case: undefined; value?: undefined };
 };
 
@@ -264,6 +272,13 @@ export declare type EventJson = {
    * @generated from field: learning_studio.v1.NoteTaken note_taken = 21;
    */
   noteTaken?: NoteTakenJson;
+
+  /**
+   * a line about you was shown, so it isn't repeated
+   *
+   * @generated from field: learning_studio.v1.Told told = 22;
+   */
+  told?: ToldJson;
 };
 
 /**
@@ -1182,6 +1197,8 @@ export declare type Declared = Message<"learning_studio.v1.Declared"> & {
   areaId: string;
 
   /**
+   * unspecified when they skipped the question
+   *
    * @generated from field: learning_studio.v1.Fluency level = 2;
    */
   level: Fluency;
@@ -1197,6 +1214,8 @@ export declare type DeclaredJson = {
   areaId?: string;
 
   /**
+   * unspecified when they skipped the question
+   *
    * @generated from field: learning_studio.v1.Fluency level = 2;
    */
   level?: FluencyJson;
@@ -1473,6 +1492,68 @@ export declare type PageEditJson = {
  * Use `create(PageEditSchema)` to create a new message.
  */
 export declare const PageEditSchema: GenMessage<PageEdit, {jsonType: PageEditJson}>;
+
+/**
+ * Something the app or plugin said from a belief, by its line id in the app's UX spec.
+ *
+ * @generated from message learning_studio.v1.Told
+ */
+export declare type Told = Message<"learning_studio.v1.Told"> & {
+  /**
+   * such as M1
+   *
+   * @generated from field: string line_id = 1;
+   */
+  lineId: string;
+
+  /**
+   * the subject, when it was about one
+   *
+   * @generated from field: string area_id = 2;
+   */
+  areaId: string;
+
+  /**
+   * what they picked, if anything
+   *
+   * @generated from field: string choice = 3;
+   */
+  choice: string;
+};
+
+/**
+ * Something the app or plugin said from a belief, by its line id in the app's UX spec.
+ *
+ * @generated from message learning_studio.v1.Told
+ */
+export declare type ToldJson = {
+  /**
+   * such as M1
+   *
+   * @generated from field: string line_id = 1;
+   */
+  lineId?: string;
+
+  /**
+   * the subject, when it was about one
+   *
+   * @generated from field: string area_id = 2;
+   */
+  areaId?: string;
+
+  /**
+   * what they picked, if anything
+   *
+   * @generated from field: string choice = 3;
+   */
+  choice?: string;
+};
+
+/**
+ * Describes the message learning_studio.v1.Told.
+ * Use `create(ToldSchema)` to create a new message.
+ */
+export declare const ToldSchema: GenMessage<Told, {jsonType: ToldJson}>;
 
 /**
  * @generated from message learning_studio.v1.NoteTaken

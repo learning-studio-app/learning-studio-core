@@ -49,6 +49,13 @@ pub struct Params {
     /// Unaided right answers in a row that end being weak or never settled.
     pub recovered_rights: usize,
 
+    /// Away this long, a waiting refresher leads Today.
+    pub away_days: i64,
+    /// This many things waiting, and one of them is named.
+    pub many_waiting: usize,
+    /// How long a done refresher stays listed.
+    pub done_days: f64,
+
     pub dismiss_days: f64,
     pub minutes_lost: i32,
     pub minutes_never_settled: i32,
@@ -91,6 +98,9 @@ impl Default for Params {
             verdict_days: 30.0,
             weak_days: 14.0,
             recovered_rights: 2,
+            away_days: 21,
+            many_waiting: 3,
+            done_days: 30.0,
             dismiss_days: 30.0,
             minutes_lost: 5,
             minutes_never_settled: 4,

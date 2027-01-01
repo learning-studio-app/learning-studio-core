@@ -18,7 +18,7 @@ pub struct Event {
     /// Minutes ahead of UTC where the learner was, so that "another day" means their day.
     #[prost(sint32, optional, tag = "6")]
     pub utc_offset_minutes: ::core::option::Option<i32>,
-    #[prost(oneof = "event::What", tags = "10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21")]
+    #[prost(oneof = "event::What", tags = "10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22")]
     pub what: ::core::option::Option<event::What>,
 }
 /// Nested message and enum types in `Event`.
@@ -56,6 +56,9 @@ pub mod event {
         /// you wrote something; not proof of skill
         #[prost(message, tag = "21")]
         NoteTaken(super::NoteTaken),
+        /// a line about you was shown, so it isn't repeated
+        #[prost(message, tag = "22")]
+        Told(super::Told),
     }
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -245,6 +248,7 @@ pub struct Exercise {
 pub struct Declared {
     #[prost(string, tag = "1")]
     pub area_id: ::prost::alloc::string::String,
+    /// unspecified when they skipped the question
     #[prost(enumeration = "Fluency", tag = "2")]
     pub level: i32,
 }
@@ -299,6 +303,19 @@ pub struct PageEdit {
     pub new_text: ::prost::alloc::string::String,
     #[prost(string, repeated, tag = "4")]
     pub evidence: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+/// Something the app or plugin said from a belief, by its line id in the app's UX spec.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Told {
+    /// such as M1
+    #[prost(string, tag = "1")]
+    pub line_id: ::prost::alloc::string::String,
+    /// the subject, when it was about one
+    #[prost(string, tag = "2")]
+    pub area_id: ::prost::alloc::string::String,
+    /// what they picked, if anything
+    #[prost(string, tag = "3")]
+    pub choice: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct NoteTaken {
