@@ -369,14 +369,12 @@ fn fluency_words(level: Fluency) -> Option<&'static str> {
     }
 }
 
-/// What answers have shown, in words the learner's own choices don't use.
+/// How to teach by what answers have shown. Not the level's name: a model would repeat it.
 fn shown_words(level: Fluency) -> Option<&'static str> {
     match level {
         Fluency::Unspecified => None,
-        Fluency::New => Some("getting started"),
-        Fluency::Some => Some("knows the basics"),
-        Fluency::Working => Some("uses it well"),
-        Fluency::Fluent => Some("deep"),
+        Fluency::New | Fluency::Some => Some("define terms and give an example first"),
+        Fluency::Working | Fluency::Fluent => Some("skip definitions, go to edge cases"),
     }
 }
 
@@ -425,10 +423,10 @@ fn subject_lines(area: &AreaBelief, names: &str) -> String {
     let c = &area.calibration;
     let mut out = format!("Subject of {names}:");
     if let Some(level) = fluency_words(area.declared) {
-        out.push_str(&format!("\n- declared: {level}"));
+        out.push_str(&format!("\n- they said: \"{level}\""));
     }
     if let Some(level) = shown_words(area.shown) {
-        out.push_str(&format!("\n- shown so far: {level}"));
+        out.push_str(&format!("\n- from their answers: {level}"));
     }
     if c.sure > 0 {
         let right = c.sure - c.sure_wrong;
