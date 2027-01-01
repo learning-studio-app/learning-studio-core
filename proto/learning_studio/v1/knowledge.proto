@@ -1,0 +1,249 @@
+syntax = "proto3";
+package learning_studio.v1;
+import "google/protobuf/timestamp.proto";
+
+// Layer 1: what happened. Written once, never edited.
+message Event {
+  string event_id = 1;             // ULID, so it sorts by time
+  google.protobuf.Timestamp at = 2;
+  Source source = 3;               // which device, and app or plugin
+  Context context = 4;             // where in a course, lesson or paper
+  repeated string topic_ids = 5;
+  oneof what {
+    Answer answer = 10;
+    Question question = 11;
+    Prediction prediction = 12;
+    Explanation explanation = 13;  // the learner explains it in their words
+    HelpUsed help = 14;
+    Exercise exercise = 15;
+    Declared declared = 16;        // "I use this at work"
+    Correction correction = 17;    // "that's not right", start fresh
+    Nudge nudge = 18;              // what was offered, and what they did
+    Refresher refresher = 19;      // planned, done, snoozed or dismissed
+    PageEdit page_edit = 20;       // the teacher's old and new sentence
+    NoteTaken note_taken = 21;     // you wrote something; not proof of skill
+  }
+}
+message Answer {
+  string check_id = 1;
+  bool correct = 2;
+  Confidence confidence = 3;
+  string reasoning = 4;
+  int32 attempt = 5;
+  bool cued = 6;                   // seen just now, or recalled cold
+  optional double expected_recall = 7;      // our guess just before they answered
+}
+
+// Layer 2: what it suggests. Calculated, never typed in, safe to delete.
+message Belief {
+  string topic_id = 1;
+  double mastery = 2;
+  double recall_now = 3;           // chance of remembering it today
+  TopicState state = 4;            // strong, shaky, fading, in review
+  Calibration calibration = 5;
+  Fluency declared = 6;
+  Fluency shown = 7;
+  repeated Reason reasons = 8;     // each one lists its event_ids
+  Fading fading = 9;
+}
+
+// How long something lasts for this learner, per topic and per subject.
+message Fading {
+  double stability_days = 1;       // grows with each later success
+  google.protobuf.Timestamp expected_by = 2;  // when recall drops to 0.80
+  double pace = 3;                 // 1.0 is typical, above 1.0 lasts longer
+  int32 recalls = 4;               // spaced recalls behind this estimate
+}
+
+// One change to the refresher backlog. The backlog is the latest of each.
+message Refresher {
+  string refresher_id = 1;
+  string topic_id = 2;
+  RefresherReason reason = 3;      // faded, lost, never settled, weak
+  string note = 4;                 // the teacher's one-line reason
+  int32 minutes = 5;
+  google.protobuf.Timestamp due = 6;
+  RefresherStatus status = 7;
+}
+
+// Where a highlight, note or drawing belongs in a lesson, paper or article.
+message Anchor {
+  string anchor_id = 1;
+  Context context = 2;             // lesson step, or paper and page
+  string source_version = 3;       // course commit, or the file's checksum
+  repeated Area areas = 4;         // rectangles on a PDF page
+  string quote = 5;                // the marked words
+  string before = 6;               // a few words either side, to find the
+  string after = 7;                // place again when the text changes
+  string note_id = 8;              // the Markdown note, if there is one
+  string ink_file = 9;             // the handwriting, if there is any
+}
+
+// Something the learner can know. It belongs to the learner, not to a course.
+message Topic {
+  string topic_id = 1;             // also the page's file name
+  string name = 2;
+  string area_id = 3;              // the subject, such as calculus
+  repeated ConceptRef concepts = 4;  // the same thing in each course
+  repeated string prerequisites = 5;  // topic_ids
+}
+message ConceptRef {
+  string course_id = 1;
+  string concept_id = 2;
+  bool confirmed = 3;
+}
+
+
+message Context {
+  string course_id = 1;
+  string course_commit = 2;
+  string lecture_id = 3;
+  string step_id = 4;
+  string paper_id = 5;
+  int32 page = 6;
+}
+
+message Question {
+  string text = 1;
+}
+
+message Prediction {
+  string text = 1;
+  Confidence confidence = 2;
+}
+
+message Explanation {
+  string text = 1;
+}
+
+message HelpUsed {
+  string kind = 1;
+}
+
+message Exercise {
+  string exercise_id = 1;
+  string status = 2;
+}
+
+message Declared {
+  string area_id = 1;
+  Fluency level = 2;
+}
+
+message Correction {
+  string claim = 1;
+}
+
+message Calibration {
+  int32 sure = 1;
+  int32 sure_wrong = 2;
+  int32 unsure = 3;
+  int32 unsure_right = 4;
+}
+
+message Reason {
+  string text = 1;
+  repeated string event_ids = 2;
+}
+
+enum Confidence {
+  CONFIDENCE_UNSPECIFIED = 0;
+  CONFIDENCE_LOW = 1;
+  CONFIDENCE_MEDIUM = 2;
+  CONFIDENCE_HIGH = 3;
+}
+
+enum Fluency {
+  FLUENCY_UNSPECIFIED = 0;
+  FLUENCY_NEW = 1;
+  FLUENCY_SOME = 2;
+  FLUENCY_WORKING = 3;
+  FLUENCY_FLUENT = 4;
+}
+
+enum TopicState {
+  TOPIC_STATE_UNSPECIFIED = 0;
+  TOPIC_STATE_DEVELOPING = 1;
+  TOPIC_STATE_STRONG = 2;
+  TOPIC_STATE_SHAKY = 3;
+  TOPIC_STATE_FADING = 4;
+  TOPIC_STATE_IN_REVIEW = 5;
+}
+
+message Source {
+  string device_id = 1;
+  string client = 2;
+  string client_version = 3;
+}
+
+message Nudge {
+  NudgeKind kind = 1;
+  string text = 2;
+  NudgeResponse response = 3;
+}
+
+enum NudgeKind {
+  NUDGE_KIND_UNSPECIFIED = 0;
+  NUDGE_KIND_DEFAULT = 1;
+  NUDGE_KIND_FEEDBACK = 2;
+  NUDGE_KIND_CHECK_CERTAINTY = 3;
+  NUDGE_KIND_PLAN = 4;
+  NUDGE_KIND_FEWER_CHOICES = 5;
+}
+
+enum NudgeResponse {
+  NUDGE_RESPONSE_UNSPECIFIED = 0;
+  NUDGE_RESPONSE_TAKEN = 1;
+  NUDGE_RESPONSE_DECLINED = 2;
+  NUDGE_RESPONSE_IGNORED = 3;
+}
+
+enum RefresherReason {
+  REFRESHER_REASON_UNSPECIFIED = 0;
+  REFRESHER_REASON_FADED = 1;
+  REFRESHER_REASON_LOST = 2;
+  REFRESHER_REASON_NEVER_SETTLED = 3;
+  REFRESHER_REASON_WEAK = 4;
+}
+
+enum RefresherStatus {
+  REFRESHER_STATUS_UNSPECIFIED = 0;
+  REFRESHER_STATUS_PLANNED = 1;
+  REFRESHER_STATUS_DONE = 2;
+  REFRESHER_STATUS_SNOOZED = 3;
+  REFRESHER_STATUS_DISMISSED = 4;
+}
+
+message PageEdit {
+  string page_id = 1;
+  string old_text = 2;
+  string new_text = 3;
+  repeated string evidence = 4;
+}
+
+message NoteTaken {
+  string note_id = 1;
+  string anchor_id = 2;
+}
+
+message Area {
+  double x = 1;
+  double y = 2;
+  double width = 3;
+  double height = 4;
+}
+
+message Ink {
+  repeated Stroke strokes = 1;
+  double width = 2;
+  double height = 3;
+}
+
+message Stroke {
+  uint32 color = 1;
+  double width = 2;
+  repeated sint32 xy = 3;
+  repeated uint32 pressure = 4;
+  repeated uint32 millis = 5;
+}
+

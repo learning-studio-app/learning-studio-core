@@ -1,0 +1,10 @@
+[package]
+name = "learning-studio-wasm"
+description = "The core for the plugin, as WebAssembly in Node"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]

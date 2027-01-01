@@ -1,0 +1,17 @@
+[package]
+name = "learning-studio-core"
+description = "What a learner knows: records, rules, pages, notes and search"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+default = ["search"]
+search = ["dep:rusqlite"]
+
+[dependencies]
+learning-studio-proto = { path = "../proto" }
+rusqlite = { version = "0.44", features = ["bundled"], optional = true }
+serde.workspace = true
+serde_json.workspace = true
