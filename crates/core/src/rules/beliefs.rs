@@ -1,0 +1,319 @@
+//! Layer 2: what the events suggest.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use serde::Serialize;
+
+use super::history::{History, Step, Track};
+use super::memory::{self, round4};
+use super::{Params, reason};
+use crate::proto::{
+    Belief, Calibration, Confidence, Event, Fading, Fluency, Reason, Topic, event::What,
+};
+use crate::time::{DAY, Millis, day, timestamp};
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Beliefs {
+    /// Sorted by topic id, as are the other lists by their first field.
+    pub topics: Vec<Belief>,
+    pub areas: Vec<AreaBelief>,
+    pub helps: Vec<WhatHelps>,
+    pub mix_ups: Vec<MixUp>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct AreaBelief {
+    pub area_id: String,
+    pub calibration: Calibration,
+    pub overconfident: bool,
+    pub underconfident: bool,
+    pub declared: Fluency,
+    /// Unspecified until there are enough first tries.
+    pub shown: Fluency,
+    pub pace: f64,
+    /// Spaced recalls behind the pace.
+    pub recalls: usize,
+    pub reasons: Vec<Reason>,
+}
+
+impl AreaBelief {
+    /// The depth to start teaching at.
+    pub fn depth(&self) -> Fluency {
+        match self.shown {
+            Fluency::Unspecified => self.declared,
+            shown => shown,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct WhatHelps {
+    pub kind: String,
+    pub uses: usize,
+    pub followed_by_right: usize,
+    pub reasons: Vec<Reason>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct MixUp {
+    pub topic_id: String,
+    pub reasons: Vec<Reason>,
+}
+
+pub fn beliefs(events: &[Event], topics: &[Topic], now: Millis, params: &Params) -> Beliefs {
+    let history = History::new(events, topics, params);
+    let areas = areas(&history, params);
+    let mix_ups: Vec<MixUp> = history
+        .tracks
+        .iter()
+        .filter_map(|(id, track)| mix_up(id, track))
+        .collect();
+    let topics = history
+        .tracks
+        .iter()
+        .map(|(id, track)| {
+            let area = areas.iter().find(|a| a.area_id == history.area_of(id));
+            let mix_up = mix_ups.iter().find(|m| m.topic_id == *id);
+            let mut belief = topic_belief(&history, id, track, now, params);
+            if let Some(area) = area {
+                belief.declared = area.declared.into();
+                belief.shown = area.shown.into();
+            }
+            if let Some(mix_up) = mix_up {
+                belief.reasons.extend(mix_up.reasons.clone());
+            }
+            belief
+        })
+        .collect();
+    Beliefs {
+        topics,
+        helps: helps(&history, params),
+        areas,
+        mix_ups,
+    }
+}
+
+/// Our guess, just before they answer, that they remember the topic. `None` when they have
+/// never answered on it.
+pub fn expected_recall(
+    events: &[Event],
+    topics: &[Topic],
+    topic_id: &str,
+    now: Millis,
+    params: &Params,
+) -> Option<f64> {
+    let history = History::new(events, topics, params);
+    let track = history.tracks.get(topic_id)?;
+    track.recall(history.pace_of(topic_id), now).map(round4)
+}
+
+fn topic_belief(
+    history: &History,
+    id: &str,
+    track: &Track,
+    now: Millis,
+    params: &Params,
+) -> Belief {
+    let pace = history.pace_of(id);
+    let (state, why) = track.state(params, pace, now);
+    let mut reasons = Vec::new();
+    if !track.answers.is_empty() {
+        let right = track.ids(|s| s.correct).len();
+        let text = format!("{right} of {} answers right", track.answers.len());
+        reasons.push(reason(&text, track.ids(|_| true)));
+    }
+    reasons.extend(why);
+    if let Some(correction) = track.correction {
+        let text = "you said it was not right; earlier evidence is set aside";
+        reasons.push(reason(text, [correction]));
+    }
+    let fading = track.answers.last().map(|last| {
+        let stability = last.card.stability;
+        let days = memory::days_until(params.strong_recall, stability * pace);
+        let at = last.at.saturating_add((days * DAY as f64) as Millis);
+        Fading {
+            stability_days: stability,
+            expected_by: Some(timestamp(at)),
+            pace,
+            recalls: track.ids(|s| s.spaced.is_some()).len() as i32,
+        }
+    });
+    Belief {
+        topic_id: id.to_string(),
+        mastery: track.mastery(params),
+        recall_now: track.recall(pace, now).map(round4),
+        state: state.into(),
+        calibration: Some(calibration(track.answers.iter())),
+        reasons,
+        fading,
+        ..Belief::default()
+    }
+}
+
+/// Counts first tries.
+fn calibration<'a>(steps: impl Iterator<Item = &'a Step<'a>>) -> Calibration {
+    let mut c = Calibration::default();
+    for s in steps.filter(|s| s.first_try) {
+        match s.confidence {
+            Confidence::High => {
+                c.sure += 1;
+                c.sure_wrong += i32::from(!s.correct);
+            }
+            Confidence::Low => {
+                c.unsure += 1;
+                c.unsure_right += i32::from(s.correct);
+            }
+            _ => {}
+        }
+    }
+    c
+}
+
+fn areas(history: &History, params: &Params) -> Vec<AreaBelief> {
+    let mut declared: BTreeMap<&str, (Fluency, &str)> = BTreeMap::new();
+    for (_, event) in &history.events {
+        if let Some(What::Declared(d)) = &event.what {
+            declared.insert(&d.area_id, (d.level(), &event.event_id));
+        }
+    }
+    let mut ids: BTreeSet<&str> = declared.keys().copied().collect();
+    ids.extend(history.tracks.keys().map(|t| history.area_of(t)));
+    ids.remove("");
+
+    ids.into_iter()
+        .map(|area| {
+            // An answer on two topics of one area is still one answer.
+            let tries: BTreeMap<(Millis, &str), &Step> = history
+                .tracks
+                .iter()
+                .filter(|(id, _)| history.area_of(id) == area)
+                .flat_map(|(_, track)| &track.answers)
+                .filter(|s| s.first_try)
+                .map(|s| ((s.at, s.id), s))
+                .collect();
+            let calibration = calibration(tries.values().copied());
+            let mut reasons = Vec::new();
+
+            let share = |part: i32, of: i32| f64::from(part) / f64::from(of);
+            let ids_of = |confidence: Confidence, correct: bool| {
+                tries
+                    .values()
+                    .filter(|s| s.confidence == confidence && s.correct == correct)
+                    .map(|s| s.id)
+                    .collect::<Vec<_>>()
+            };
+            let overconfident = calibration.sure >= params.calibration_min
+                && share(calibration.sure_wrong, calibration.sure) >= params.overconfident_wrong;
+            if overconfident {
+                let text = format!(
+                    "wrong {} of {} times when sure",
+                    calibration.sure_wrong, calibration.sure
+                );
+                reasons.push(reason(&text, ids_of(Confidence::High, false)));
+            }
+            let underconfident = calibration.unsure >= params.calibration_min
+                && share(calibration.unsure_right, calibration.unsure)
+                    >= params.underconfident_right;
+            if underconfident {
+                let text = format!(
+                    "right {} of {} times when unsure",
+                    calibration.unsure_right, calibration.unsure
+                );
+                reasons.push(reason(&text, ids_of(Confidence::Low, true)));
+            }
+
+            let (level, said) = declared.get(area).copied().unzip();
+            if let Some(said) = said {
+                reasons.push(reason("you told us your level", [said]));
+            }
+            let mut shown = Fluency::Unspecified;
+            if tries.len() >= params.shown_min {
+                let recent: Vec<&&Step> = tries.values().rev().take(params.shown_window).collect();
+                let right = recent.iter().filter(|s| s.correct).count();
+                let rate = right as f64 / recent.len() as f64;
+                let levels = [Fluency::Some, Fluency::Working, Fluency::Fluent];
+                shown = params
+                    .shown_levels
+                    .iter()
+                    .zip(levels)
+                    .filter(|(from, _)| rate >= **from)
+                    .map(|(_, level)| level)
+                    .next_back()
+                    .unwrap_or(Fluency::New);
+                let text = format!("{right} of the last {} first tries right", recent.len());
+                reasons.push(reason(&text, recent.iter().map(|s| s.id)));
+            }
+
+            let pace = history.pace(area);
+            AreaBelief {
+                area_id: area.to_string(),
+                calibration,
+                overconfident,
+                underconfident,
+                declared: level.unwrap_or_default(),
+                shown,
+                pace: pace.value,
+                recalls: pace.recalls,
+                reasons,
+            }
+        })
+        .collect()
+}
+
+fn mix_up(id: &str, track: &Track) -> Option<MixUp> {
+    let sure_wrong: Vec<&Step> = track
+        .answers
+        .iter()
+        .filter(|s| !s.correct && s.confidence == Confidence::High)
+        .collect();
+    let days: BTreeSet<i64> = sure_wrong.iter().map(|s| day(s.at)).collect();
+    (days.len() >= 2).then(|| MixUp {
+        topic_id: id.to_string(),
+        reasons: vec![reason(
+            "sure and wrong on different days",
+            sure_wrong.iter().map(|s| s.id),
+        )],
+    })
+}
+
+fn helps(history: &History, params: &Params) -> Vec<WhatHelps> {
+    // Per kind: every use, and the uses whose next answer was right, with that answer.
+    let mut kinds: BTreeMap<&str, (BTreeSet<&str>, BTreeMap<&str, &str>)> = BTreeMap::new();
+    for track in history.tracks.values() {
+        for (i, used) in track.uses.iter().enumerate() {
+            let Some(kind) = used.help.filter(|k| !k.is_empty()) else {
+                continue;
+            };
+            let (uses, right) = kinds.entry(kind).or_default();
+            uses.insert(used.id);
+            let answer = track.uses[i + 1..]
+                .iter()
+                .take_while(|u| day(u.at) == day(used.at))
+                .find_map(|u| u.answer.map(|a| &track.answers[a]));
+            if let Some(answer) = answer.filter(|a| a.correct) {
+                right.insert(used.id, answer.id);
+            }
+        }
+    }
+    kinds
+        .into_iter()
+        .filter(|(_, (uses, right))| {
+            uses.len() >= params.help_min
+                && right.len() as f64 / uses.len() as f64 >= params.help_right
+        })
+        .map(|(kind, (uses, right))| {
+            let ids: BTreeSet<&str> = uses.iter().chain(right.values()).copied().collect();
+            let text = format!(
+                "the next answer was right {} of {} times",
+                right.len(),
+                uses.len()
+            );
+            WhatHelps {
+                kind: kind.to_string(),
+                uses: uses.len(),
+                followed_by_right: right.len(),
+                reasons: vec![reason(&text, ids)],
+            }
+        })
+        .collect()
+}

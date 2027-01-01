@@ -111,6 +111,8 @@ class NudgeKind extends $pb.ProtobufEnum {
       NudgeKind._(4, _omitEnumNames ? '' : 'NUDGE_KIND_PLAN');
   static const NudgeKind NUDGE_KIND_FEWER_CHOICES =
       NudgeKind._(5, _omitEnumNames ? '' : 'NUDGE_KIND_FEWER_CHOICES');
+  static const NudgeKind NUDGE_KIND_WHAT_IT_BUYS =
+      NudgeKind._(6, _omitEnumNames ? '' : 'NUDGE_KIND_WHAT_IT_BUYS');
 
   static const $core.List<NudgeKind> values = <NudgeKind>[
     NUDGE_KIND_UNSPECIFIED,
@@ -119,10 +121,11 @@ class NudgeKind extends $pb.ProtobufEnum {
     NUDGE_KIND_CHECK_CERTAINTY,
     NUDGE_KIND_PLAN,
     NUDGE_KIND_FEWER_CHOICES,
+    NUDGE_KIND_WHAT_IT_BUYS,
   ];
 
   static final $core.List<NudgeKind?> _byValue =
-      $pb.ProtobufEnum.$_initByValueList(values, 5);
+      $pb.ProtobufEnum.$_initByValueList(values, 6);
   static NudgeKind? valueOf($core.int value) =>
       value < 0 || value >= _byValue.length ? null : _byValue[value];
 
@@ -194,6 +197,8 @@ class RefresherStatus extends $pb.ProtobufEnum {
       RefresherStatus._(3, _omitEnumNames ? '' : 'REFRESHER_STATUS_SNOOZED');
   static const RefresherStatus REFRESHER_STATUS_DISMISSED =
       RefresherStatus._(4, _omitEnumNames ? '' : 'REFRESHER_STATUS_DISMISSED');
+  static const RefresherStatus REFRESHER_STATUS_OFFERED =
+      RefresherStatus._(5, _omitEnumNames ? '' : 'REFRESHER_STATUS_OFFERED');
 
   static const $core.List<RefresherStatus> values = <RefresherStatus>[
     REFRESHER_STATUS_UNSPECIFIED,
@@ -201,10 +206,11 @@ class RefresherStatus extends $pb.ProtobufEnum {
     REFRESHER_STATUS_DONE,
     REFRESHER_STATUS_SNOOZED,
     REFRESHER_STATUS_DISMISSED,
+    REFRESHER_STATUS_OFFERED,
   ];
 
   static final $core.List<RefresherStatus?> _byValue =
-      $pb.ProtobufEnum.$_initByValueList(values, 4);
+      $pb.ProtobufEnum.$_initByValueList(values, 5);
   static RefresherStatus? valueOf($core.int value) =>
       value < 0 || value >= _byValue.length ? null : _byValue[value];
 

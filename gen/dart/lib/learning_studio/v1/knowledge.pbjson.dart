@@ -78,6 +78,7 @@ const NudgeKind$json = {
     {'1': 'NUDGE_KIND_CHECK_CERTAINTY', '2': 3},
     {'1': 'NUDGE_KIND_PLAN', '2': 4},
     {'1': 'NUDGE_KIND_FEWER_CHOICES', '2': 5},
+    {'1': 'NUDGE_KIND_WHAT_IT_BUYS', '2': 6},
   ],
 };
 
@@ -86,7 +87,7 @@ final $typed_data.Uint8List nudgeKindDescriptor = $convert.base64Decode(
     'CglOdWRnZUtpbmQSGgoWTlVER0VfS0lORF9VTlNQRUNJRklFRBAAEhYKEk5VREdFX0tJTkRfRE'
     'VGQVVMVBABEhcKE05VREdFX0tJTkRfRkVFREJBQ0sQAhIeChpOVURHRV9LSU5EX0NIRUNLX0NF'
     'UlRBSU5UWRADEhMKD05VREdFX0tJTkRfUExBThAEEhwKGE5VREdFX0tJTkRfRkVXRVJfQ0hPSU'
-    'NFUxAF');
+    'NFUxAFEhsKF05VREdFX0tJTkRfV0hBVF9JVF9CVVlTEAY=');
 
 @$core.Deprecated('Use nudgeResponseDescriptor instead')
 const NudgeResponse$json = {
@@ -133,6 +134,7 @@ const RefresherStatus$json = {
     {'1': 'REFRESHER_STATUS_DONE', '2': 2},
     {'1': 'REFRESHER_STATUS_SNOOZED', '2': 3},
     {'1': 'REFRESHER_STATUS_DISMISSED', '2': 4},
+    {'1': 'REFRESHER_STATUS_OFFERED', '2': 5},
   ],
 };
 
@@ -141,7 +143,7 @@ final $typed_data.Uint8List refresherStatusDescriptor = $convert.base64Decode(
     'Cg9SZWZyZXNoZXJTdGF0dXMSIAocUkVGUkVTSEVSX1NUQVRVU19VTlNQRUNJRklFRBAAEhwKGF'
     'JFRlJFU0hFUl9TVEFUVVNfUExBTk5FRBABEhkKFVJFRlJFU0hFUl9TVEFUVVNfRE9ORRACEhwK'
     'GFJFRlJFU0hFUl9TVEFUVVNfU05PT1pFRBADEh4KGlJFRlJFU0hFUl9TVEFUVVNfRElTTUlTU0'
-    'VEEAQ=');
+    'VEEAQSHAoYUkVGUkVTSEVSX1NUQVRVU19PRkZFUkVEEAU=');
 
 @$core.Deprecated('Use eventDescriptor instead')
 const Event$json = {
@@ -354,7 +356,15 @@ const Belief$json = {
   '2': [
     {'1': 'topic_id', '3': 1, '4': 1, '5': 9, '10': 'topicId'},
     {'1': 'mastery', '3': 2, '4': 1, '5': 1, '10': 'mastery'},
-    {'1': 'recall_now', '3': 3, '4': 1, '5': 1, '10': 'recallNow'},
+    {
+      '1': 'recall_now',
+      '3': 3,
+      '4': 1,
+      '5': 1,
+      '9': 0,
+      '10': 'recallNow',
+      '17': true
+    },
     {
       '1': 'state',
       '3': 4,
@@ -404,18 +414,22 @@ const Belief$json = {
       '10': 'fading'
     },
   ],
+  '8': [
+    {'1': '_recall_now'},
+  ],
 };
 
 /// Descriptor for `Belief`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List beliefDescriptor = $convert.base64Decode(
     'CgZCZWxpZWYSGQoIdG9waWNfaWQYASABKAlSB3RvcGljSWQSGAoHbWFzdGVyeRgCIAEoAVIHbW'
-    'FzdGVyeRIdCgpyZWNhbGxfbm93GAMgASgBUglyZWNhbGxOb3cSNAoFc3RhdGUYBCABKA4yHi5s'
-    'ZWFybmluZ19zdHVkaW8udjEuVG9waWNTdGF0ZVIFc3RhdGUSQQoLY2FsaWJyYXRpb24YBSABKA'
-    'syHy5sZWFybmluZ19zdHVkaW8udjEuQ2FsaWJyYXRpb25SC2NhbGlicmF0aW9uEjcKCGRlY2xh'
-    'cmVkGAYgASgOMhsubGVhcm5pbmdfc3R1ZGlvLnYxLkZsdWVuY3lSCGRlY2xhcmVkEjEKBXNob3'
-    'duGAcgASgOMhsubGVhcm5pbmdfc3R1ZGlvLnYxLkZsdWVuY3lSBXNob3duEjQKB3JlYXNvbnMY'
-    'CCADKAsyGi5sZWFybmluZ19zdHVkaW8udjEuUmVhc29uUgdyZWFzb25zEjIKBmZhZGluZxgJIA'
-    'EoCzIaLmxlYXJuaW5nX3N0dWRpby52MS5GYWRpbmdSBmZhZGluZw==');
+    'FzdGVyeRIiCgpyZWNhbGxfbm93GAMgASgBSABSCXJlY2FsbE5vd4gBARI0CgVzdGF0ZRgEIAEo'
+    'DjIeLmxlYXJuaW5nX3N0dWRpby52MS5Ub3BpY1N0YXRlUgVzdGF0ZRJBCgtjYWxpYnJhdGlvbh'
+    'gFIAEoCzIfLmxlYXJuaW5nX3N0dWRpby52MS5DYWxpYnJhdGlvblILY2FsaWJyYXRpb24SNwoI'
+    'ZGVjbGFyZWQYBiABKA4yGy5sZWFybmluZ19zdHVkaW8udjEuRmx1ZW5jeVIIZGVjbGFyZWQSMQ'
+    'oFc2hvd24YByABKA4yGy5sZWFybmluZ19zdHVkaW8udjEuRmx1ZW5jeVIFc2hvd24SNAoHcmVh'
+    'c29ucxgIIAMoCzIaLmxlYXJuaW5nX3N0dWRpby52MS5SZWFzb25SB3JlYXNvbnMSMgoGZmFkaW'
+    '5nGAkgASgLMhoubGVhcm5pbmdfc3R1ZGlvLnYxLkZhZGluZ1IGZmFkaW5nQg0KC19yZWNhbGxf'
+    'bm93');
 
 @$core.Deprecated('Use fadingDescriptor instead')
 const Fading$json = {
@@ -512,6 +526,7 @@ const Anchor$json = {
     {'1': 'after', '3': 7, '4': 1, '5': 9, '10': 'after'},
     {'1': 'note_id', '3': 8, '4': 1, '5': 9, '10': 'noteId'},
     {'1': 'ink_file', '3': 9, '4': 1, '5': 9, '10': 'inkFile'},
+    {'1': 'topic_ids', '3': 10, '4': 3, '5': 9, '10': 'topicIds'},
   ],
 };
 
@@ -522,7 +537,7 @@ final $typed_data.Uint8List anchorDescriptor = $convert.base64Decode(
     'AyABKAlSDXNvdXJjZVZlcnNpb24SLgoFYXJlYXMYBCADKAsyGC5sZWFybmluZ19zdHVkaW8udj'
     'EuQXJlYVIFYXJlYXMSFAoFcXVvdGUYBSABKAlSBXF1b3RlEhYKBmJlZm9yZRgGIAEoCVIGYmVm'
     'b3JlEhQKBWFmdGVyGAcgASgJUgVhZnRlchIXCgdub3RlX2lkGAggASgJUgZub3RlSWQSGQoIaW'
-    '5rX2ZpbGUYCSABKAlSB2lua0ZpbGU=');
+    '5rX2ZpbGUYCSABKAlSB2lua0ZpbGUSGwoJdG9waWNfaWRzGAogAygJUgh0b3BpY0lkcw==');
 
 @$core.Deprecated('Use topicDescriptor instead')
 const Topic$json = {

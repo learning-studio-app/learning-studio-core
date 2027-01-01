@@ -33,6 +33,9 @@ impl serde::Serialize for Anchor {
         if !self.ink_file.is_empty() {
             len += 1;
         }
+        if !self.topic_ids.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("learning_studio.v1.Anchor", len)?;
         if !self.anchor_id.is_empty() {
             struct_ser.serialize_field("anchorId", &self.anchor_id)?;
@@ -61,6 +64,9 @@ impl serde::Serialize for Anchor {
         if !self.ink_file.is_empty() {
             struct_ser.serialize_field("inkFile", &self.ink_file)?;
         }
+        if !self.topic_ids.is_empty() {
+            struct_ser.serialize_field("topicIds", &self.topic_ids)?;
+        }
         struct_ser.end()
     }
 }
@@ -84,6 +90,8 @@ impl<'de> serde::Deserialize<'de> for Anchor {
             "noteId",
             "ink_file",
             "inkFile",
+            "topic_ids",
+            "topicIds",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -97,6 +105,7 @@ impl<'de> serde::Deserialize<'de> for Anchor {
             After,
             NoteId,
             InkFile,
+            TopicIds,
             __SkipField__,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
@@ -128,6 +137,7 @@ impl<'de> serde::Deserialize<'de> for Anchor {
                             "after" => Ok(GeneratedField::After),
                             "noteId" | "note_id" => Ok(GeneratedField::NoteId),
                             "inkFile" | "ink_file" => Ok(GeneratedField::InkFile),
+                            "topicIds" | "topic_ids" => Ok(GeneratedField::TopicIds),
                             _ => Ok(GeneratedField::__SkipField__),
                         }
                     }
@@ -156,6 +166,7 @@ impl<'de> serde::Deserialize<'de> for Anchor {
                 let mut after__ = None;
                 let mut note_id__ = None;
                 let mut ink_file__ = None;
+                let mut topic_ids__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::AnchorId => {
@@ -212,6 +223,12 @@ impl<'de> serde::Deserialize<'de> for Anchor {
                             }
                             ink_file__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::TopicIds => {
+                            if topic_ids__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("topicIds"));
+                            }
+                            topic_ids__ = Some(map_.next_value()?);
+                        }
                         GeneratedField::__SkipField__ => {
                             let _ = map_.next_value::<serde::de::IgnoredAny>()?;
                         }
@@ -227,6 +244,7 @@ impl<'de> serde::Deserialize<'de> for Anchor {
                     after: after__.unwrap_or_default(),
                     note_id: note_id__.unwrap_or_default(),
                     ink_file: ink_file__.unwrap_or_default(),
+                    topic_ids: topic_ids__.unwrap_or_default(),
                 })
             }
         }
@@ -606,7 +624,7 @@ impl serde::Serialize for Belief {
         if self.mastery != 0. {
             len += 1;
         }
-        if self.recall_now != 0. {
+        if self.recall_now.is_some() {
             len += 1;
         }
         if self.state != 0 {
@@ -634,8 +652,8 @@ impl serde::Serialize for Belief {
         if self.mastery != 0. {
             struct_ser.serialize_field("mastery", &self.mastery)?;
         }
-        if self.recall_now != 0. {
-            struct_ser.serialize_field("recallNow", &self.recall_now)?;
+        if let Some(v) = self.recall_now.as_ref() {
+            struct_ser.serialize_field("recallNow", v)?;
         }
         if self.state != 0 {
             let v = TopicState::try_from(self.state)
@@ -775,7 +793,7 @@ impl<'de> serde::Deserialize<'de> for Belief {
                                 return Err(serde::de::Error::duplicate_field("recallNow"));
                             }
                             recall_now__ = 
-                                Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
+                                map_.next_value::<::std::option::Option<::pbjson::private::NumberDeserialize<_>>>()?.map(|x| x.0)
                             ;
                         }
                         GeneratedField::State => {
@@ -822,7 +840,7 @@ impl<'de> serde::Deserialize<'de> for Belief {
                 Ok(Belief {
                     topic_id: topic_id__.unwrap_or_default(),
                     mastery: mastery__.unwrap_or_default(),
-                    recall_now: recall_now__.unwrap_or_default(),
+                    recall_now: recall_now__,
                     state: state__.unwrap_or_default(),
                     calibration: calibration__,
                     declared: declared__.unwrap_or_default(),
@@ -2858,6 +2876,7 @@ impl serde::Serialize for NudgeKind {
             Self::CheckCertainty => "NUDGE_KIND_CHECK_CERTAINTY",
             Self::Plan => "NUDGE_KIND_PLAN",
             Self::FewerChoices => "NUDGE_KIND_FEWER_CHOICES",
+            Self::WhatItBuys => "NUDGE_KIND_WHAT_IT_BUYS",
         };
         serializer.serialize_str(variant)
     }
@@ -2875,6 +2894,7 @@ impl<'de> serde::Deserialize<'de> for NudgeKind {
             "NUDGE_KIND_CHECK_CERTAINTY",
             "NUDGE_KIND_PLAN",
             "NUDGE_KIND_FEWER_CHOICES",
+            "NUDGE_KIND_WHAT_IT_BUYS",
         ];
 
         struct GeneratedVisitor;
@@ -2921,6 +2941,7 @@ impl<'de> serde::Deserialize<'de> for NudgeKind {
                     "NUDGE_KIND_CHECK_CERTAINTY" => Ok(NudgeKind::CheckCertainty),
                     "NUDGE_KIND_PLAN" => Ok(NudgeKind::Plan),
                     "NUDGE_KIND_FEWER_CHOICES" => Ok(NudgeKind::FewerChoices),
+                    "NUDGE_KIND_WHAT_IT_BUYS" => Ok(NudgeKind::WhatItBuys),
                     _ => Err(serde::de::Error::unknown_variant(value, FIELDS)),
                 }
             }
@@ -3773,6 +3794,7 @@ impl serde::Serialize for RefresherStatus {
             Self::Done => "REFRESHER_STATUS_DONE",
             Self::Snoozed => "REFRESHER_STATUS_SNOOZED",
             Self::Dismissed => "REFRESHER_STATUS_DISMISSED",
+            Self::Offered => "REFRESHER_STATUS_OFFERED",
         };
         serializer.serialize_str(variant)
     }
@@ -3789,6 +3811,7 @@ impl<'de> serde::Deserialize<'de> for RefresherStatus {
             "REFRESHER_STATUS_DONE",
             "REFRESHER_STATUS_SNOOZED",
             "REFRESHER_STATUS_DISMISSED",
+            "REFRESHER_STATUS_OFFERED",
         ];
 
         struct GeneratedVisitor;
@@ -3834,6 +3857,7 @@ impl<'de> serde::Deserialize<'de> for RefresherStatus {
                     "REFRESHER_STATUS_DONE" => Ok(RefresherStatus::Done),
                     "REFRESHER_STATUS_SNOOZED" => Ok(RefresherStatus::Snoozed),
                     "REFRESHER_STATUS_DISMISSED" => Ok(RefresherStatus::Dismissed),
+                    "REFRESHER_STATUS_OFFERED" => Ok(RefresherStatus::Offered),
                     _ => Err(serde::de::Error::unknown_variant(value, FIELDS)),
                 }
             }

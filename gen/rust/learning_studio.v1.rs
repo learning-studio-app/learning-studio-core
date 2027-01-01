@@ -82,8 +82,8 @@ pub struct Belief {
     #[prost(double, tag = "2")]
     pub mastery: f64,
     /// chance of remembering it today
-    #[prost(double, tag = "3")]
-    pub recall_now: f64,
+    #[prost(double, optional, tag = "3")]
+    pub recall_now: ::core::option::Option<f64>,
     /// strong, shaky, fading, in review
     #[prost(enumeration = "TopicState", tag = "4")]
     pub state: i32,
@@ -164,6 +164,8 @@ pub struct Anchor {
     /// the handwriting, if there is any
     #[prost(string, tag = "9")]
     pub ink_file: ::prost::alloc::string::String,
+    #[prost(string, repeated, tag = "10")]
+    pub topic_ids: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 /// Something the learner can know. It belongs to the learner, not to a course.
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -449,6 +451,7 @@ pub enum NudgeKind {
     CheckCertainty = 3,
     Plan = 4,
     FewerChoices = 5,
+    WhatItBuys = 6,
 }
 impl NudgeKind {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -463,6 +466,7 @@ impl NudgeKind {
             Self::CheckCertainty => "NUDGE_KIND_CHECK_CERTAINTY",
             Self::Plan => "NUDGE_KIND_PLAN",
             Self::FewerChoices => "NUDGE_KIND_FEWER_CHOICES",
+            Self::WhatItBuys => "NUDGE_KIND_WHAT_IT_BUYS",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -474,6 +478,7 @@ impl NudgeKind {
             "NUDGE_KIND_CHECK_CERTAINTY" => Some(Self::CheckCertainty),
             "NUDGE_KIND_PLAN" => Some(Self::Plan),
             "NUDGE_KIND_FEWER_CHOICES" => Some(Self::FewerChoices),
+            "NUDGE_KIND_WHAT_IT_BUYS" => Some(Self::WhatItBuys),
             _ => None,
         }
     }
@@ -553,6 +558,7 @@ pub enum RefresherStatus {
     Done = 2,
     Snoozed = 3,
     Dismissed = 4,
+    Offered = 5,
 }
 impl RefresherStatus {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -566,6 +572,7 @@ impl RefresherStatus {
             Self::Done => "REFRESHER_STATUS_DONE",
             Self::Snoozed => "REFRESHER_STATUS_SNOOZED",
             Self::Dismissed => "REFRESHER_STATUS_DISMISSED",
+            Self::Offered => "REFRESHER_STATUS_OFFERED",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -576,6 +583,7 @@ impl RefresherStatus {
             "REFRESHER_STATUS_DONE" => Some(Self::Done),
             "REFRESHER_STATUS_SNOOZED" => Some(Self::Snoozed),
             "REFRESHER_STATUS_DISMISSED" => Some(Self::Dismissed),
+            "REFRESHER_STATUS_OFFERED" => Some(Self::Offered),
             _ => None,
         }
     }

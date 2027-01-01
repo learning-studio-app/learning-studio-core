@@ -50,14 +50,14 @@ A **spaced recall** is a first try, not cued, on a later UTC day than the topic'
 
 | Signal | Rule |
 | --- | --- |
-| Mastery | The plugin's Bayesian update, from 0.30, same parameters as `engine.rs` in the app |
+| Mastery | The plugin's update, weighted by confidence, from 0.30, same parameters as `engine.rs` in the app |
 | Stability | The plugin's spaced review formula (`fsrs.rs` in the app), fed by spaced recalls and the first answer |
 | Recall now | `(1 + 19/81 · days / (stability · pace))^-0.5`; absent before the first answer |
 | Expected by | The time when that reaches 0.80 |
 | Pace, per area | From 20 spaced recalls: the multiplier in 0.25 to 4 that best explains them, with a log-normal prior around 1 (sigma 0.5). Before that 1.0. |
 | Strong | Mastery ≥ 0.80, 3 or more answers, last first try right, recall ≥ 0.80 |
 | Fading | Was strong or had mastery ≥ 0.60 with 2 or more answers, and recall < 0.80 |
-| Shaky | 2 or more answers, and mastery < 0.60 or the last two first tries disagree |
+| Shaky | 2 or more answers, and either mastery < 0.60 with a wrong answer among them, or the last two first tries disagree |
 | Developing | Anything else with evidence |
 | Overconfident, per area | 5 or more first tries with high confidence, 40% or more wrong |
 | Underconfident, per area | 5 or more with low confidence, 75% or more right |
@@ -76,12 +76,13 @@ under 0.60. The verdict needs at least one first try after the return:
 | Before | After the return | Verdict |
 | --- | --- | --- |
 | Was ever strong | First try right, no help before it | Still there |
-| Was ever strong | Wrong or helped, then right the same day | Faded |
+| Was ever strong | Wrong or helped, then right the same day; or wrong and not tried again | Faded |
 | Was ever strong | Wrong again after help or a second try | Lost |
 | Two or more spaced recalls, under half right, but right on the day it was taught | any | Never settled |
 | Wrong on two or more days, one in the last 14 | any | Weak |
 
-Without an answer the verdict is "ask one quick check first".
+Without an answer the verdict is "ask one quick check first". A verdict stands for 30 days. A topic that
+fits no row gets none.
 
 ### Refreshers
 

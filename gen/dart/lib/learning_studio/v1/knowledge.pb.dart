@@ -896,6 +896,7 @@ class Anchor extends $pb.GeneratedMessage {
     $core.String? after,
     $core.String? noteId,
     $core.String? inkFile,
+    $core.Iterable<$core.String>? topicIds,
   }) {
     final result = Anchor._();
     if (anchorId != null) result.anchorId = anchorId;
@@ -907,6 +908,7 @@ class Anchor extends $pb.GeneratedMessage {
     if (after != null) result.after = after;
     if (noteId != null) result.noteId = noteId;
     if (inkFile != null) result.inkFile = inkFile;
+    if (topicIds != null) result.topicIds.addAll(topicIds);
     return result;
   }
 
@@ -935,6 +937,7 @@ class Anchor extends $pb.GeneratedMessage {
     ..aOS(7, _omitFieldNames ? '' : 'after')
     ..aOS(8, _omitFieldNames ? '' : 'noteId')
     ..aOS(9, _omitFieldNames ? '' : 'inkFile')
+    ..pPS(10, _omitFieldNames ? '' : 'topicIds')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1033,6 +1036,9 @@ class Anchor extends $pb.GeneratedMessage {
   $core.bool hasInkFile() => $_has(8);
   @$pb.TagNumber(9)
   void clearInkFile() => $_clearField(9);
+
+  @$pb.TagNumber(10)
+  $pb.PbList<$core.String> get topicIds => $_getList(9);
 }
 
 /// Something the learner can know. It belongs to the learner, not to a course.

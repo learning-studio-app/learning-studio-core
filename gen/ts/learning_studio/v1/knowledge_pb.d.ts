@@ -371,9 +371,9 @@ export declare type Belief = Message<"learning_studio.v1.Belief"> & {
   /**
    * chance of remembering it today
    *
-   * @generated from field: double recall_now = 3;
+   * @generated from field: optional double recall_now = 3;
    */
-  recallNow: number;
+  recallNow?: number | undefined;
 
   /**
    * strong, shaky, fading, in review
@@ -429,7 +429,7 @@ export declare type BeliefJson = {
   /**
    * chance of remembering it today
    *
-   * @generated from field: double recall_now = 3;
+   * @generated from field: optional double recall_now = 3;
    */
   recallNow?: number | "NaN" | "Infinity" | "-Infinity";
 
@@ -714,6 +714,11 @@ export declare type Anchor = Message<"learning_studio.v1.Anchor"> & {
    * @generated from field: string ink_file = 9;
    */
   inkFile: string;
+
+  /**
+   * @generated from field: repeated string topic_ids = 10;
+   */
+  topicIds: string[];
 };
 
 /**
@@ -782,6 +787,11 @@ export declare type AnchorJson = {
    * @generated from field: string ink_file = 9;
    */
   inkFile?: string;
+
+  /**
+   * @generated from field: repeated string topic_ids = 10;
+   */
+  topicIds?: string[];
 };
 
 /**
@@ -1807,12 +1817,17 @@ export enum NudgeKind {
    * @generated from enum value: NUDGE_KIND_FEWER_CHOICES = 5;
    */
   FEWER_CHOICES = 5,
+
+  /**
+   * @generated from enum value: NUDGE_KIND_WHAT_IT_BUYS = 6;
+   */
+  WHAT_IT_BUYS = 6,
 }
 
 /**
  * @generated from enum learning_studio.v1.NudgeKind
  */
-export declare type NudgeKindJson = "NUDGE_KIND_UNSPECIFIED" | "NUDGE_KIND_DEFAULT" | "NUDGE_KIND_FEEDBACK" | "NUDGE_KIND_CHECK_CERTAINTY" | "NUDGE_KIND_PLAN" | "NUDGE_KIND_FEWER_CHOICES";
+export declare type NudgeKindJson = "NUDGE_KIND_UNSPECIFIED" | "NUDGE_KIND_DEFAULT" | "NUDGE_KIND_FEEDBACK" | "NUDGE_KIND_CHECK_CERTAINTY" | "NUDGE_KIND_PLAN" | "NUDGE_KIND_FEWER_CHOICES" | "NUDGE_KIND_WHAT_IT_BUYS";
 
 /**
  * Describes the enum learning_studio.v1.NudgeKind.
@@ -1922,12 +1937,17 @@ export enum RefresherStatus {
    * @generated from enum value: REFRESHER_STATUS_DISMISSED = 4;
    */
   DISMISSED = 4,
+
+  /**
+   * @generated from enum value: REFRESHER_STATUS_OFFERED = 5;
+   */
+  OFFERED = 5,
 }
 
 /**
  * @generated from enum learning_studio.v1.RefresherStatus
  */
-export declare type RefresherStatusJson = "REFRESHER_STATUS_UNSPECIFIED" | "REFRESHER_STATUS_PLANNED" | "REFRESHER_STATUS_DONE" | "REFRESHER_STATUS_SNOOZED" | "REFRESHER_STATUS_DISMISSED";
+export declare type RefresherStatusJson = "REFRESHER_STATUS_UNSPECIFIED" | "REFRESHER_STATUS_PLANNED" | "REFRESHER_STATUS_DONE" | "REFRESHER_STATUS_SNOOZED" | "REFRESHER_STATUS_DISMISSED" | "REFRESHER_STATUS_OFFERED";
 
 /**
  * Describes the enum learning_studio.v1.RefresherStatus.

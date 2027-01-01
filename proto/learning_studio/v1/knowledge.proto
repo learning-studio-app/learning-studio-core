@@ -38,7 +38,7 @@ message Answer {
 message Belief {
   string topic_id = 1;
   double mastery = 2;
-  double recall_now = 3;           // chance of remembering it today
+  optional double recall_now = 3;  // chance of remembering it today
   TopicState state = 4;            // strong, shaky, fading, in review
   Calibration calibration = 5;
   Fluency declared = 6;
@@ -77,6 +77,7 @@ message Anchor {
   string after = 7;                // place again when the text changes
   string note_id = 8;              // the Markdown note, if there is one
   string ink_file = 9;             // the handwriting, if there is any
+  repeated string topic_ids = 10;
 }
 
 // Something the learner can know. It belongs to the learner, not to a course.
@@ -189,6 +190,7 @@ enum NudgeKind {
   NUDGE_KIND_CHECK_CERTAINTY = 3;
   NUDGE_KIND_PLAN = 4;
   NUDGE_KIND_FEWER_CHOICES = 5;
+  NUDGE_KIND_WHAT_IT_BUYS = 6;
 }
 
 enum NudgeResponse {
@@ -212,6 +214,7 @@ enum RefresherStatus {
   REFRESHER_STATUS_DONE = 2;
   REFRESHER_STATUS_SNOOZED = 3;
   REFRESHER_STATUS_DISMISSED = 4;
+  REFRESHER_STATUS_OFFERED = 5;
 }
 
 message PageEdit {
