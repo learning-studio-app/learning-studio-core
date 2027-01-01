@@ -10,7 +10,7 @@ use super::{Params, reason};
 use crate::proto::{
     Belief, Calibration, Confidence, Event, Fading, Fluency, Reason, Topic, event::What,
 };
-use crate::time::{DAY, Millis, day, timestamp};
+use crate::time::{DAY, Millis, timestamp};
 
 /// Goes up whenever the rules or their starting values change, so that beliefs saved by
 /// other rules are calculated again.
@@ -36,7 +36,7 @@ pub struct AreaBelief {
     pub overconfident: bool,
     pub underconfident: bool,
     pub declared: Fluency,
-    /// Unspecified until there are enough first tries.
+    /// Unspecified until there are enough unaided answers.
     pub shown: Fluency,
     pub pace: f64,
     /// Spaced recalls behind the pace.
@@ -182,10 +182,10 @@ fn topic_belief(
     }
 }
 
-/// Counts first tries.
+/// Counts unaided answers.
 fn calibration<'a>(steps: impl Iterator<Item = &'a Step<'a>>) -> Calibration {
     let mut c = Calibration::default();
-    for s in steps.filter(|s| s.first_try) {
+    for s in steps.filter(|s| s.unaided) {
         match s.confidence {
             Confidence::High => {
                 c.sure += 1;
@@ -214,15 +214,18 @@ fn areas(history: &History, params: &Params) -> Vec<AreaBelief> {
 
     ids.into_iter()
         .map(|area| {
-            // An answer on two topics of one area is still one answer.
-            let tries: BTreeMap<(Millis, &str), &Step> = history
-                .tracks
-                .iter()
-                .filter(|(id, _)| history.area_of(id) == area)
-                .flat_map(|(_, track)| &track.answers)
-                .filter(|s| s.first_try)
-                .map(|s| ((s.at, s.id), s))
-                .collect();
+            // Unaided answers only. One on two topics of an area is still one answer.
+            let mut topics = BTreeSet::new();
+            let mut tries: BTreeMap<(Millis, &str), &Step> = BTreeMap::new();
+            for (id, track) in &history.tracks {
+                if history.area_of(id) != area {
+                    continue;
+                }
+                for s in track.answers.iter().filter(|s| s.unaided) {
+                    topics.insert(*id);
+                    tries.insert((s.at, s.id), s);
+                }
+            }
             let calibration = calibration(tries.values().copied());
             let mut reasons = Vec::new();
 
@@ -263,16 +266,26 @@ fn areas(history: &History, params: &Params) -> Vec<AreaBelief> {
                 let recent: Vec<&&Step> = tries.values().rev().take(params.shown_window).collect();
                 let right = recent.iter().filter(|s| s.correct).count();
                 let rate = right as f64 / recent.len() as f64;
-                let levels = [Fluency::Some, Fluency::Working, Fluency::Fluent];
-                shown = params
-                    .shown_levels
-                    .iter()
-                    .zip(levels)
-                    .filter(|(from, _)| rate >= **from)
-                    .map(|(_, level)| level)
-                    .next_back()
-                    .unwrap_or(Fluency::New);
-                let text = format!("{right} of the last {} first tries right", recent.len());
+                let recalls = tries
+                    .values()
+                    .filter(|s| s.spaced.is_some_and(|o| o.correct))
+                    .count();
+                // A high share of right answers shows little on a few questions.
+                let broad = |answers, on| tries.len() >= answers && topics.len() >= on;
+                let [some, working, fluent] = params.shown_levels;
+                shown = if rate >= fluent
+                    && broad(params.fluent_answers, params.fluent_topics)
+                    && recalls >= params.fluent_recalls
+                {
+                    Fluency::Fluent
+                } else if rate >= working && broad(params.working_answers, params.working_topics) {
+                    Fluency::Working
+                } else if rate >= some {
+                    Fluency::Some
+                } else {
+                    Fluency::New
+                };
+                let text = format!("{right} of the last {} unaided answers right", recent.len());
                 reasons.push(reason(&text, recent.iter().map(|s| s.id)));
             }
 
@@ -292,13 +305,22 @@ fn areas(history: &History, params: &Params) -> Vec<AreaBelief> {
         .collect()
 }
 
+/// Sure and wrong on two days, until two unaided right answers on different days.
 fn mix_up(id: &str, track: &Track) -> Option<MixUp> {
-    let sure_wrong: Vec<&Step> = track
-        .answers
-        .iter()
-        .filter(|s| !s.correct && s.confidence == Confidence::High)
-        .collect();
-    let days: BTreeSet<i64> = sure_wrong.iter().map(|s| day(s.at)).collect();
+    let mut sure_wrong: Vec<&Step> = Vec::new();
+    let mut right_since = BTreeSet::new();
+    for s in &track.answers {
+        if !s.correct && s.confidence == Confidence::High {
+            sure_wrong.push(s);
+            right_since.clear();
+        } else if s.correct && s.unaided {
+            right_since.insert(s.day);
+            if right_since.len() >= 2 {
+                sure_wrong.clear();
+            }
+        }
+    }
+    let days: BTreeSet<i64> = sure_wrong.iter().map(|s| s.day).collect();
     (days.len() >= 2).then(|| MixUp {
         topic_id: id.to_string(),
         reasons: vec![reason(
@@ -320,7 +342,7 @@ fn helps(history: &History, params: &Params) -> Vec<WhatHelps> {
             uses.insert(used.id);
             let answer = track.uses[i + 1..]
                 .iter()
-                .take_while(|u| day(u.at) == day(used.at))
+                .take_while(|u| u.day == used.day)
                 .find_map(|u| u.answer.map(|a| &track.answers[a]));
             if let Some(answer) = answer.filter(|a| a.correct) {
                 right.insert(used.id, answer.id);

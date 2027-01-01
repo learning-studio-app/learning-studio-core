@@ -78,8 +78,6 @@ class TopicState extends $pb.ProtobufEnum {
       TopicState._(3, _omitEnumNames ? '' : 'TOPIC_STATE_SHAKY');
   static const TopicState TOPIC_STATE_FADING =
       TopicState._(4, _omitEnumNames ? '' : 'TOPIC_STATE_FADING');
-  static const TopicState TOPIC_STATE_IN_REVIEW =
-      TopicState._(5, _omitEnumNames ? '' : 'TOPIC_STATE_IN_REVIEW');
 
   static const $core.List<TopicState> values = <TopicState>[
     TOPIC_STATE_UNSPECIFIED,
@@ -87,11 +85,10 @@ class TopicState extends $pb.ProtobufEnum {
     TOPIC_STATE_STRONG,
     TOPIC_STATE_SHAKY,
     TOPIC_STATE_FADING,
-    TOPIC_STATE_IN_REVIEW,
   ];
 
   static final $core.List<TopicState?> _byValue =
-      $pb.ProtobufEnum.$_initByValueList(values, 5);
+      $pb.ProtobufEnum.$_initByValueList(values, 4);
   static TopicState? valueOf($core.int value) =>
       value < 0 || value >= _byValue.length ? null : _byValue[value];
 
@@ -215,6 +212,30 @@ class RefresherStatus extends $pb.ProtobufEnum {
       value < 0 || value >= _byValue.length ? null : _byValue[value];
 
   const RefresherStatus._(super.value, super.name);
+}
+
+class Tool extends $pb.ProtobufEnum {
+  static const Tool TOOL_UNSPECIFIED =
+      Tool._(0, _omitEnumNames ? '' : 'TOOL_UNSPECIFIED');
+  static const Tool TOOL_PEN = Tool._(1, _omitEnumNames ? '' : 'TOOL_PEN');
+  static const Tool TOOL_PENCIL =
+      Tool._(2, _omitEnumNames ? '' : 'TOOL_PENCIL');
+  static const Tool TOOL_HIGHLIGHTER =
+      Tool._(3, _omitEnumNames ? '' : 'TOOL_HIGHLIGHTER');
+
+  static const $core.List<Tool> values = <Tool>[
+    TOOL_UNSPECIFIED,
+    TOOL_PEN,
+    TOOL_PENCIL,
+    TOOL_HIGHLIGHTER,
+  ];
+
+  static final $core.List<Tool?> _byValue =
+      $pb.ProtobufEnum.$_initByValueList(values, 3);
+  static Tool? valueOf($core.int value) =>
+      value < 0 || value >= _byValue.length ? null : _byValue[value];
+
+  const Tool._(super.value, super.name);
 }
 
 const $core.bool _omitEnumNames =

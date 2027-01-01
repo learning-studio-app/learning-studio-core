@@ -118,21 +118,21 @@
  "expected": {
   "topics": {
    "variance": {
-    "mastery": 0.6597,
-    "recallNow": 0.9546,
-    "stabilityDays": 5.1224,
+    "mastery": 0.8319,
+    "recallNow": 0.9915,
+    "stabilityDays": 28.8421,
     "pace": 1.0,
     "recalls": 3,
-    "expectedBy": "2027-01-24",
-    "state": "TOPIC_STATE_DEVELOPING"
+    "expectedBy": "2027-03-22",
+    "state": "TOPIC_STATE_STRONG"
    },
    "estimators": {
-    "mastery": 0.5924,
-    "recallNow": 0.9763,
-    "stabilityDays": 5.3506,
+    "mastery": 0.7599,
+    "recallNow": 0.9954,
+    "stabilityDays": 28.5488,
     "pace": 1.0,
     "recalls": 2,
-    "expectedBy": "2027-01-26",
+    "expectedBy": "2027-03-23",
     "state": "TOPIC_STATE_DEVELOPING"
    }
   },
@@ -147,7 +147,7 @@
     "underconfident": true,
     "overconfident": false,
     "declared": "FLUENCY_NEW",
-    "shown": "FLUENCY_FLUENT"
+    "shown": "FLUENCY_SOME"
    }
   },
   "verdicts": {

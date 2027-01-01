@@ -1,7 +1,7 @@
 //! The vectors in `vectors/`, and the edges of the rules.
 
 use learning_studio_core::proto::{
-    Context, Event, NudgeKind, RefresherReason, RefresherStatus, Topic, TopicState,
+    Context, Event, Fluency, NudgeKind, RefresherReason, RefresherStatus, Topic, TopicState,
 };
 use learning_studio_core::rules::{
     Beliefs, Params, Verdict, allowed_nudge, backlog, beliefs, expected_recall, offer_refresher,
@@ -11,13 +11,17 @@ use learning_studio_core::time::{DAY, Millis, event_time};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
-const VECTORS: [&str; 6] = [
+const VECTORS: [&str; 10] = [
     include_str!("../../../vectors/jacobian.json"),
     include_str!("../../../vectors/overconfident.json"),
     include_str!("../../../vectors/underconfident.json"),
     include_str!("../../../vectors/fast-fading.json"),
     include_str!("../../../vectors/three-years.json"),
     include_str!("../../../vectors/never-settled.json"),
+    include_str!("../../../vectors/hint-every-time.json"),
+    include_str!("../../../vectors/weak-not-away.json"),
+    include_str!("../../../vectors/late-evening-pacific.json"),
+    include_str!("../../../vectors/confidence-makes-no-difference.json"),
 ];
 
 #[derive(Deserialize)]
@@ -233,9 +237,9 @@ fn a_correction_sets_earlier_evidence_aside() {
     assert_eq!(cited, ["4", "3"]);
 }
 
-/// Three right answers on separate days: strong, mastery above 0.8.
+/// Four right answers on separate days: strong, mastery above 0.8.
 fn known() -> Vec<Event> {
-    [0, 2, 7]
+    [0, 2, 7, 15]
         .iter()
         .map(|&d| answer(&format!("k{d}"), d, true, "HIGH"))
         .collect()
@@ -244,7 +248,7 @@ fn known() -> Vec<Event> {
 #[test]
 fn fading_starts_just_after_expected_by() {
     let events = known();
-    let by = all(&events, NOON + 7 * DAY).topics[0]
+    let by = all(&events, NOON + 15 * DAY).topics[0]
         .fading
         .and_then(|f| f.expected_by)
         .map(|t| t.seconds * 1000)
@@ -255,24 +259,34 @@ fn fading_starts_just_after_expected_by() {
 }
 
 #[test]
-fn thirty_days_without_use_is_a_return() {
-    let events = known();
+fn a_return_takes_both_time_away_and_likely_forgetting() {
     let params = Params::default();
-    let at = |now| returning(&events, &[], "t", now, &params).map(|r| r.verdict);
-    let last = NOON + 7 * DAY;
-    assert_eq!(at(last + 30 * DAY - 1), None);
-    assert_eq!(at(last + 30 * DAY), Some(Verdict::CheckFirst));
+    let at = |events: &[Event], now| returning(events, &[], "t", now, &params).map(|r| r.verdict);
+    // Well known: a fortnight and more away, but recall is still high.
+    let events = known();
+    let by = all(&events, NOON + 15 * DAY).topics[0]
+        .fading
+        .and_then(|f| f.expected_by)
+        .map(|t| t.seconds * 1000)
+        .unwrap();
+    assert!(by > NOON + 29 * DAY);
+    assert_eq!(at(&events, by - DAY / 24), None);
+    assert_eq!(at(&events, by + DAY / 24), Some(Verdict::CheckFirst));
+    // Barely held: forgotten within days, but not away yet.
+    let missed = [answer("1", 0, false, "HIGH")];
+    assert_eq!(at(&missed, NOON + 14 * DAY - 1), None);
+    assert_eq!(at(&missed, NOON + 14 * DAY), Some(Verdict::CheckFirst));
 }
 
 #[test]
 fn one_miss_after_a_break_is_not_yet_lost() {
     let mut events = known();
-    events.push(answer("back", 100, false, "MEDIUM"));
+    events.push(answer("back", 500, false, "MEDIUM"));
     let params = Params::default();
-    let now = NOON + 100 * DAY;
+    let now = NOON + 500 * DAY;
     let verdict = returning(&events, &[], "t", now, &params).unwrap();
     assert_eq!(verdict.verdict, Verdict::Faded);
-    assert_eq!(verdict.reasons[0].event_ids, ["k7", "back"]);
+    assert_eq!(verdict.reasons[0].event_ids, ["k15", "back"]);
 }
 
 #[test]
@@ -320,7 +334,8 @@ fn cued_answers_and_second_tries_are_not_recalls() {
     let b = &all(&events, NOON + 2 * DAY).topics[0];
     let fading = b.fading.as_ref().unwrap();
     assert_eq!((fading.recalls, fading.stability_days), (0, 3.173));
-    assert_eq!(b.mastery, 0.7599);
+    // Half a step each for the two that were not unaided.
+    assert_eq!(b.mastery, 0.646);
 }
 
 fn refresher(id: &str, at: Millis, status: RefresherStatus, lecture: &str) -> Event {
@@ -412,4 +427,87 @@ fn saved_beliefs_load_again_and_show_their_age() {
     assert!(loaded.is_current());
     loaded.version += 1;
     assert!(!loaded.is_current());
+}
+
+#[test]
+fn help_earlier_that_day_makes_an_answer_aided_and_aid_never_makes_strong() {
+    let hint = |day: i64| {
+        event(
+            &format!("h{day}"),
+            NOON + day * DAY - 1000,
+            json!({"help": {}}),
+        )
+    };
+    let mut events = known();
+    events.extend([hint(20), answer("aided", 20, true, "HIGH")]);
+    let b = &all(&events, NOON + 20 * DAY).topics[0];
+    assert_eq!((b.mastery, b.fading.as_ref().unwrap().recalls), (0.8319, 3));
+    // From below, aided answers stop at the strong line.
+    let many: Vec<Event> = (0..20)
+        .flat_map(|d| [hint(d), answer(&format!("a{d:02}"), d, true, "HIGH")])
+        .collect();
+    let b = &all(&many, NOON + 20 * DAY).topics[0];
+    assert_eq!(b.mastery, 0.8);
+    assert_eq!(b.state(), TopicState::Developing);
+}
+
+#[test]
+fn a_mix_up_ends_after_two_unaided_rights_on_different_days() {
+    let mut events = vec![
+        answer("1", 0, false, "HIGH"),
+        answer("2", 1, false, "HIGH"),
+        answer("3", 2, true, "LOW"),
+    ];
+    let mix_ups = |events: &[Event]| all(events, NOON + 5 * DAY).mix_ups.len();
+    assert_eq!(mix_ups(&events), 1);
+    events.push(answer("4", 3, true, "LOW"));
+    assert_eq!(mix_ups(&events), 0);
+}
+
+#[test]
+fn an_open_refresher_lapses_once_the_topic_recovers() {
+    let mut events = known();
+    let planned = NOON + 500 * DAY;
+    events.push(refresher("r", planned, RefresherStatus::Planned, "l1"));
+    let lesson = Context {
+        lecture_id: "l2".into(),
+        ..Context::default()
+    };
+    assert!(offer_refresher(&events, &lesson, planned + DAY).is_some());
+    events.push(answer("again", 501, true, "LOW"));
+    let now = NOON + 502 * DAY;
+    assert_eq!(offer_refresher(&events, &lesson, now), None);
+    assert!(propose_refreshers(&events, &[], &[], now, &Params::default()).is_empty());
+}
+
+#[test]
+fn fluency_shown_needs_breadth_and_spaced_recalls() {
+    let ids = ["a", "b", "c", "d"];
+    let named = topics("x", &ids);
+    let shown = |on: usize, days: i64| {
+        let events: Vec<Event> = (0..days)
+            .flat_map(|d| {
+                ids[..on].iter().map(move |t| {
+                    let mut e = answer(&format!("{d:02}{t}"), d, true, "LOW");
+                    e.topic_ids = vec![t.to_string()];
+                    e
+                })
+            })
+            .collect();
+        let found = beliefs(&events, &named, NOON + 30 * DAY, &Params::default());
+        found.areas[0].shown
+    };
+    assert_eq!(shown(1, 20), Fluency::Some);
+    assert_eq!(shown(3, 4), Fluency::Working);
+    assert_eq!(shown(4, 5), Fluency::Fluent);
+    // Twenty answers at one sitting hold no spaced recall.
+    let sitting: Vec<Event> = (0..20)
+        .map(|i| {
+            let mut e = answer(&format!("{i:02}"), 0, true, "LOW");
+            e.topic_ids = vec![ids[i % 4].to_string()];
+            e
+        })
+        .collect();
+    let found = beliefs(&sitting, &named, NOON, &Params::default());
+    assert_eq!(found.areas[0].shown, Fluency::Working);
 }

@@ -1,0 +1,323 @@
+{
+ "now": "2027-01-13T18:00:00+00:00",
+ "nextLesson": [],
+ "topics": [
+  {
+   "topicId": "recursion",
+   "name": "recursion",
+   "areaId": "programming"
+  }
+ ],
+ "events": [
+  {
+   "eventId": "hint-every-time-001",
+   "at": "2027-01-01T15:00:00+00:00",
+   "topicIds": [
+    "recursion"
+   ],
+   "help": {
+    "kind": "hint"
+   }
+  },
+  {
+   "eventId": "hint-every-time-002",
+   "at": "2027-01-01T15:05:00+00:00",
+   "topicIds": [
+    "recursion"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "hint-every-time-003",
+   "at": "2027-01-02T15:00:00+00:00",
+   "topicIds": [
+    "recursion"
+   ],
+   "help": {
+    "kind": "hint"
+   }
+  },
+  {
+   "eventId": "hint-every-time-004",
+   "at": "2027-01-02T15:05:00+00:00",
+   "topicIds": [
+    "recursion"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "hint-every-time-005",
+   "at": "2027-01-03T15:00:00+00:00",
+   "topicIds": [
+    "recursion"
+   ],
+   "help": {
+    "kind": "hint"
+   }
+  },
+  {
+   "eventId": "hint-every-time-006",
+   "at": "2027-01-03T15:05:00+00:00",
+   "topicIds": [
+    "recursion"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "hint-every-time-007",
+   "at": "2027-01-04T15:00:00+00:00",
+   "topicIds": [
+    "recursion"
+   ],
+   "help": {
+    "kind": "hint"
+   }
+  },
+  {
+   "eventId": "hint-every-time-008",
+   "at": "2027-01-04T15:05:00+00:00",
+   "topicIds": [
+    "recursion"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "hint-every-time-009",
+   "at": "2027-01-05T15:00:00+00:00",
+   "topicIds": [
+    "recursion"
+   ],
+   "help": {
+    "kind": "hint"
+   }
+  },
+  {
+   "eventId": "hint-every-time-010",
+   "at": "2027-01-05T15:05:00+00:00",
+   "topicIds": [
+    "recursion"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "hint-every-time-011",
+   "at": "2027-01-06T15:00:00+00:00",
+   "topicIds": [
+    "recursion"
+   ],
+   "help": {
+    "kind": "hint"
+   }
+  },
+  {
+   "eventId": "hint-every-time-012",
+   "at": "2027-01-06T15:05:00+00:00",
+   "topicIds": [
+    "recursion"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "hint-every-time-013",
+   "at": "2027-01-07T15:00:00+00:00",
+   "topicIds": [
+    "recursion"
+   ],
+   "help": {
+    "kind": "hint"
+   }
+  },
+  {
+   "eventId": "hint-every-time-014",
+   "at": "2027-01-07T15:05:00+00:00",
+   "topicIds": [
+    "recursion"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "hint-every-time-015",
+   "at": "2027-01-08T15:00:00+00:00",
+   "topicIds": [
+    "recursion"
+   ],
+   "help": {
+    "kind": "hint"
+   }
+  },
+  {
+   "eventId": "hint-every-time-016",
+   "at": "2027-01-08T15:05:00+00:00",
+   "topicIds": [
+    "recursion"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "hint-every-time-017",
+   "at": "2027-01-09T15:00:00+00:00",
+   "topicIds": [
+    "recursion"
+   ],
+   "help": {
+    "kind": "hint"
+   }
+  },
+  {
+   "eventId": "hint-every-time-018",
+   "at": "2027-01-09T15:05:00+00:00",
+   "topicIds": [
+    "recursion"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "hint-every-time-019",
+   "at": "2027-01-10T15:00:00+00:00",
+   "topicIds": [
+    "recursion"
+   ],
+   "help": {
+    "kind": "hint"
+   }
+  },
+  {
+   "eventId": "hint-every-time-020",
+   "at": "2027-01-10T15:05:00+00:00",
+   "topicIds": [
+    "recursion"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "hint-every-time-021",
+   "at": "2027-01-11T15:00:00+00:00",
+   "topicIds": [
+    "recursion"
+   ],
+   "help": {
+    "kind": "hint"
+   }
+  },
+  {
+   "eventId": "hint-every-time-022",
+   "at": "2027-01-11T15:05:00+00:00",
+   "topicIds": [
+    "recursion"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "hint-every-time-023",
+   "at": "2027-01-12T15:00:00+00:00",
+   "topicIds": [
+    "recursion"
+   ],
+   "help": {
+    "kind": "hint"
+   }
+  },
+  {
+   "eventId": "hint-every-time-024",
+   "at": "2027-01-12T15:05:00+00:00",
+   "topicIds": [
+    "recursion"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_HIGH",
+    "correct": true
+   }
+  }
+ ],
+ "expected": {
+  "topics": {
+   "recursion": {
+    "mastery": 0.8,
+    "recallNow": 0.961,
+    "stabilityDays": 3.173,
+    "pace": 1.0,
+    "recalls": 0,
+    "expectedBy": "2027-01-20",
+    "state": "TOPIC_STATE_DEVELOPING"
+   }
+  },
+  "areas": {
+   "programming": {
+    "sure": 0,
+    "sureWrong": 0,
+    "unsure": 0,
+    "unsureRight": 0,
+    "pace": 1.0,
+    "recalls": 0,
+    "shown": "FLUENCY_UNSPECIFIED",
+    "overconfident": false,
+    "underconfident": false
+   }
+  },
+  "verdicts": {
+   "recursion": null
+  },
+  "proposals": [],
+  "helps": [
+   "hint"
+  ],
+  "mixUps": []
+ }
+}

@@ -128,16 +128,16 @@
  "expected": {
   "topics": {
    "independence": {
-    "mastery": 0.7534,
-    "recallNow": 0.9727,
-    "stabilityDays": 25.2451,
+    "mastery": 0.6849,
+    "recallNow": 0.9082,
+    "stabilityDays": 6.758,
     "pace": 1.0,
     "recalls": 3,
-    "expectedBy": "2027-03-08",
+    "expectedBy": "2027-01-22",
     "state": "TOPIC_STATE_DEVELOPING"
    },
    "bayes-rule": {
-    "mastery": 0.1346,
+    "mastery": 0.161,
     "recallNow": 0.352,
     "stabilityDays": 0.2032,
     "pace": 1.0,
@@ -161,7 +161,7 @@
    }
   },
   "verdicts": {
-   "bayes-rule": "CheckFirst",
+   "bayes-rule": null,
    "independence": null
   },
   "proposals": [

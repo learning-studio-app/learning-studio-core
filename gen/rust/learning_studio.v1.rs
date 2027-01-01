@@ -15,6 +15,9 @@ pub struct Event {
     pub context: ::core::option::Option<Context>,
     #[prost(string, repeated, tag = "5")]
     pub topic_ids: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Minutes ahead of UTC where the learner was, so that "another day" means their day.
+    #[prost(sint32, optional, tag = "6")]
+    pub utc_offset_minutes: ::core::option::Option<i32>,
     #[prost(oneof = "event::What", tags = "10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21")]
     pub what: ::core::option::Option<event::What>,
 }
@@ -84,7 +87,7 @@ pub struct Belief {
     /// chance of remembering it today
     #[prost(double, optional, tag = "3")]
     pub recall_now: ::core::option::Option<f64>,
-    /// strong, shaky, fading, in review
+    /// developing, strong, shaky, fading
     #[prost(enumeration = "TopicState", tag = "4")]
     pub state: i32,
     #[prost(message, optional, tag = "5")]
@@ -304,6 +307,8 @@ pub struct NoteTaken {
     #[prost(string, tag = "2")]
     pub anchor_id: ::prost::alloc::string::String,
 }
+/// A rectangle on a page, as fractions of the page's width and height from its top left,
+/// with the page shown upright. One highlight can span pages.
 #[derive(Clone, Copy, PartialEq, ::prost::Message)]
 pub struct Area {
     #[prost(double, tag = "1")]
@@ -314,7 +319,12 @@ pub struct Area {
     pub width: f64,
     #[prost(double, tag = "4")]
     pub height: f64,
+    /// from 1
+    #[prost(int32, tag = "5")]
+    pub page: i32,
 }
+/// Handwriting, in points (1/72 inch) from the top left of its own area. On a page, the
+/// anchor's first area says where that is.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Ink {
     #[prost(message, repeated, tag = "1")]
@@ -326,16 +336,22 @@ pub struct Ink {
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Stroke {
-    #[prost(uint32, tag = "1")]
+    /// 0xAARRGGBB
+    #[prost(fixed32, tag = "1")]
     pub color: u32,
     #[prost(double, tag = "2")]
     pub width: f64,
+    /// hundredths of a point: x, y, then the change to each next
     #[prost(sint32, repeated, tag = "3")]
     pub xy: ::prost::alloc::vec::Vec<i32>,
+    /// 0 to 1000 per point, or empty
     #[prost(uint32, repeated, tag = "4")]
     pub pressure: ::prost::alloc::vec::Vec<u32>,
+    /// since the previous point, or empty
     #[prost(uint32, repeated, tag = "5")]
     pub millis: ::prost::alloc::vec::Vec<u32>,
+    #[prost(enumeration = "Tool", tag = "6")]
+    pub tool: i32,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
@@ -412,7 +428,6 @@ pub enum TopicState {
     Strong = 2,
     Shaky = 3,
     Fading = 4,
-    InReview = 5,
 }
 impl TopicState {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -426,7 +441,6 @@ impl TopicState {
             Self::Strong => "TOPIC_STATE_STRONG",
             Self::Shaky => "TOPIC_STATE_SHAKY",
             Self::Fading => "TOPIC_STATE_FADING",
-            Self::InReview => "TOPIC_STATE_IN_REVIEW",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -437,7 +451,6 @@ impl TopicState {
             "TOPIC_STATE_STRONG" => Some(Self::Strong),
             "TOPIC_STATE_SHAKY" => Some(Self::Shaky),
             "TOPIC_STATE_FADING" => Some(Self::Fading),
-            "TOPIC_STATE_IN_REVIEW" => Some(Self::InReview),
             _ => None,
         }
     }
@@ -584,6 +597,38 @@ impl RefresherStatus {
             "REFRESHER_STATUS_SNOOZED" => Some(Self::Snoozed),
             "REFRESHER_STATUS_DISMISSED" => Some(Self::Dismissed),
             "REFRESHER_STATUS_OFFERED" => Some(Self::Offered),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum Tool {
+    Unspecified = 0,
+    Pen = 1,
+    Pencil = 2,
+    Highlighter = 3,
+}
+impl Tool {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "TOOL_UNSPECIFIED",
+            Self::Pen => "TOOL_PEN",
+            Self::Pencil => "TOOL_PENCIL",
+            Self::Highlighter => "TOOL_HIGHLIGHTER",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "TOOL_UNSPECIFIED" => Some(Self::Unspecified),
+            "TOOL_PEN" => Some(Self::Pen),
+            "TOOL_PENCIL" => Some(Self::Pencil),
+            "TOOL_HIGHLIGHTER" => Some(Self::Highlighter),
             _ => None,
         }
     }

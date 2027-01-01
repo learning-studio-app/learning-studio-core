@@ -49,6 +49,13 @@ export declare type Event = Message<"learning_studio.v1.Event"> & {
   topicIds: string[];
 
   /**
+   * Minutes ahead of UTC where the learner was, so that "another day" means their day.
+   *
+   * @generated from field: optional sint32 utc_offset_minutes = 6;
+   */
+  utcOffsetMinutes?: number | undefined;
+
+  /**
    * @generated from oneof learning_studio.v1.Event.what
    */
   what: {
@@ -176,6 +183,13 @@ export declare type EventJson = {
    * @generated from field: repeated string topic_ids = 5;
    */
   topicIds?: string[];
+
+  /**
+   * Minutes ahead of UTC where the learner was, so that "another day" means their day.
+   *
+   * @generated from field: optional sint32 utc_offset_minutes = 6;
+   */
+  utcOffsetMinutes?: number;
 
   /**
    * @generated from field: learning_studio.v1.Answer answer = 10;
@@ -376,7 +390,7 @@ export declare type Belief = Message<"learning_studio.v1.Belief"> & {
   recallNow?: number | undefined;
 
   /**
-   * strong, shaky, fading, in review
+   * developing, strong, shaky, fading
    *
    * @generated from field: learning_studio.v1.TopicState state = 4;
    */
@@ -434,7 +448,7 @@ export declare type BeliefJson = {
   recallNow?: number | "NaN" | "Infinity" | "-Infinity";
 
   /**
-   * strong, shaky, fading, in review
+   * developing, strong, shaky, fading
    *
    * @generated from field: learning_studio.v1.TopicState state = 4;
    */
@@ -1497,6 +1511,9 @@ export declare type NoteTakenJson = {
 export declare const NoteTakenSchema: GenMessage<NoteTaken, {jsonType: NoteTakenJson}>;
 
 /**
+ * A rectangle on a page, as fractions of the page's width and height from its top left,
+ * with the page shown upright. One highlight can span pages.
+ *
  * @generated from message learning_studio.v1.Area
  */
 export declare type Area = Message<"learning_studio.v1.Area"> & {
@@ -1519,9 +1536,19 @@ export declare type Area = Message<"learning_studio.v1.Area"> & {
    * @generated from field: double height = 4;
    */
   height: number;
+
+  /**
+   * from 1
+   *
+   * @generated from field: int32 page = 5;
+   */
+  page: number;
 };
 
 /**
+ * A rectangle on a page, as fractions of the page's width and height from its top left,
+ * with the page shown upright. One highlight can span pages.
+ *
  * @generated from message learning_studio.v1.Area
  */
 export declare type AreaJson = {
@@ -1544,6 +1571,13 @@ export declare type AreaJson = {
    * @generated from field: double height = 4;
    */
   height?: number | "NaN" | "Infinity" | "-Infinity";
+
+  /**
+   * from 1
+   *
+   * @generated from field: int32 page = 5;
+   */
+  page?: number;
 };
 
 /**
@@ -1553,6 +1587,9 @@ export declare type AreaJson = {
 export declare const AreaSchema: GenMessage<Area, {jsonType: AreaJson}>;
 
 /**
+ * Handwriting, in points (1/72 inch) from the top left of its own area. On a page, the
+ * anchor's first area says where that is.
+ *
  * @generated from message learning_studio.v1.Ink
  */
 export declare type Ink = Message<"learning_studio.v1.Ink"> & {
@@ -1573,6 +1610,9 @@ export declare type Ink = Message<"learning_studio.v1.Ink"> & {
 };
 
 /**
+ * Handwriting, in points (1/72 inch) from the top left of its own area. On a page, the
+ * anchor's first area says where that is.
+ *
  * @generated from message learning_studio.v1.Ink
  */
 export declare type InkJson = {
@@ -1603,7 +1643,9 @@ export declare const InkSchema: GenMessage<Ink, {jsonType: InkJson}>;
  */
 export declare type Stroke = Message<"learning_studio.v1.Stroke"> & {
   /**
-   * @generated from field: uint32 color = 1;
+   * 0xAARRGGBB
+   *
+   * @generated from field: fixed32 color = 1;
    */
   color: number;
 
@@ -1613,19 +1655,30 @@ export declare type Stroke = Message<"learning_studio.v1.Stroke"> & {
   width: number;
 
   /**
+   * hundredths of a point: x, y, then the change to each next
+   *
    * @generated from field: repeated sint32 xy = 3;
    */
   xy: number[];
 
   /**
+   * 0 to 1000 per point, or empty
+   *
    * @generated from field: repeated uint32 pressure = 4;
    */
   pressure: number[];
 
   /**
+   * since the previous point, or empty
+   *
    * @generated from field: repeated uint32 millis = 5;
    */
   millis: number[];
+
+  /**
+   * @generated from field: learning_studio.v1.Tool tool = 6;
+   */
+  tool: Tool;
 };
 
 /**
@@ -1633,7 +1686,9 @@ export declare type Stroke = Message<"learning_studio.v1.Stroke"> & {
  */
 export declare type StrokeJson = {
   /**
-   * @generated from field: uint32 color = 1;
+   * 0xAARRGGBB
+   *
+   * @generated from field: fixed32 color = 1;
    */
   color?: number;
 
@@ -1643,19 +1698,30 @@ export declare type StrokeJson = {
   width?: number | "NaN" | "Infinity" | "-Infinity";
 
   /**
+   * hundredths of a point: x, y, then the change to each next
+   *
    * @generated from field: repeated sint32 xy = 3;
    */
   xy?: number[];
 
   /**
+   * 0 to 1000 per point, or empty
+   *
    * @generated from field: repeated uint32 pressure = 4;
    */
   pressure?: number[];
 
   /**
+   * since the previous point, or empty
+   *
    * @generated from field: repeated uint32 millis = 5;
    */
   millis?: number[];
+
+  /**
+   * @generated from field: learning_studio.v1.Tool tool = 6;
+   */
+  tool?: ToolJson;
 };
 
 /**
@@ -1767,17 +1833,12 @@ export enum TopicState {
    * @generated from enum value: TOPIC_STATE_FADING = 4;
    */
   FADING = 4,
-
-  /**
-   * @generated from enum value: TOPIC_STATE_IN_REVIEW = 5;
-   */
-  IN_REVIEW = 5,
 }
 
 /**
  * @generated from enum learning_studio.v1.TopicState
  */
-export declare type TopicStateJson = "TOPIC_STATE_UNSPECIFIED" | "TOPIC_STATE_DEVELOPING" | "TOPIC_STATE_STRONG" | "TOPIC_STATE_SHAKY" | "TOPIC_STATE_FADING" | "TOPIC_STATE_IN_REVIEW";
+export declare type TopicStateJson = "TOPIC_STATE_UNSPECIFIED" | "TOPIC_STATE_DEVELOPING" | "TOPIC_STATE_STRONG" | "TOPIC_STATE_SHAKY" | "TOPIC_STATE_FADING";
 
 /**
  * Describes the enum learning_studio.v1.TopicState.
@@ -1953,4 +2014,39 @@ export declare type RefresherStatusJson = "REFRESHER_STATUS_UNSPECIFIED" | "REFR
  * Describes the enum learning_studio.v1.RefresherStatus.
  */
 export declare const RefresherStatusSchema: GenEnum<RefresherStatus, RefresherStatusJson>;
+
+/**
+ * @generated from enum learning_studio.v1.Tool
+ */
+export enum Tool {
+  /**
+   * @generated from enum value: TOOL_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: TOOL_PEN = 1;
+   */
+  PEN = 1,
+
+  /**
+   * @generated from enum value: TOOL_PENCIL = 2;
+   */
+  PENCIL = 2,
+
+  /**
+   * @generated from enum value: TOOL_HIGHLIGHTER = 3;
+   */
+  HIGHLIGHTER = 3,
+}
+
+/**
+ * @generated from enum learning_studio.v1.Tool
+ */
+export declare type ToolJson = "TOOL_UNSPECIFIED" | "TOOL_PEN" | "TOOL_PENCIL" | "TOOL_HIGHLIGHTER";
+
+/**
+ * Describes the enum learning_studio.v1.Tool.
+ */
+export declare const ToolSchema: GenEnum<Tool, ToolJson>;
 

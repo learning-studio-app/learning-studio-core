@@ -60,12 +60,12 @@
  "expected": {
   "topics": {
    "jacobian-matrix": {
-    "mastery": 0.6485,
-    "recallNow": 0.7641,
-    "stabilityDays": 13.8598,
+    "mastery": 0.6129,
+    "recallNow": 0.6429,
+    "stabilityDays": 6.9626,
     "pace": 1.0,
     "recalls": 2,
-    "expectedBy": "2027-02-07",
+    "expectedBy": "2027-01-22",
     "state": "TOPIC_STATE_FADING"
    }
   },

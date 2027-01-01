@@ -191,7 +191,8 @@ fn erasing_a_topic_removes_it_everywhere() {
     let erased = erase::topic(&mut files, "secret", NOW).unwrap();
 
     assert_eq!((erased.events_removed, erased.events_edited), (3, 1));
-    assert_eq!((erased.anchors_removed, erased.unreadable_mentions), (1, 1));
+    assert_eq!(erased.unreadable_mentions, 1);
+    assert_eq!(erased.anchors_left, ["h1"]);
     assert_eq!(erased.notes_left, [my_note]);
     assert_eq!(
         erased.removed_files,
@@ -204,7 +205,7 @@ fn erasing_a_topic_removes_it_everywhere() {
     assert_eq!(left[0].topic_ids, ["rows"]);
     assert!(matches!(left[0].what, Some(What::Question(_))));
     assert!(files.0[log].contains(&other));
-    assert!(!files.0[anchors].contains("h1"));
+    assert!(files.0[anchors].contains("h1"));
     let topics_left = topics::read(&files).unwrap().items;
     assert_eq!(topics_left.len(), 1);
     assert!(topics_left[0].prerequisites.is_empty());
@@ -217,36 +218,59 @@ fn erasing_a_topic_removes_it_everywhere() {
 }
 
 #[test]
-fn erasing_a_topic_follows_the_topics_of_an_anchor() {
+fn erasing_keeps_every_highlight_and_drawing_and_only_takes_the_topic_off() {
     let mut files = MemoryFiles::default();
     let path = "learner_repo/notes/anchors/paper.jsonl";
     let anchor = |id: &str, topics: &str| {
-        format!("{{\"anchorId\":\"{id}\",\"quote\":\"q-{id}\",\"topicIds\":{topics}}}\n")
+        format!(
+            "{{\"anchorId\":\"{id}\",\"quote\":\"q\",\"inkFile\":\"{id}.ink\",\"topicIds\":{topics}}}\n"
+        )
     };
     let text = [
         anchor("only", r#"["secret"]"#),
         anchor("both", r#"["secret","rows"]"#),
-        // It moved to another topic, so only its past goes.
         anchor("moved", r#"["secret"]"#),
         anchor("moved", r#"["rows"]"#),
-        // Dropping just the newest line would bring the old one back.
-        anchor("narrowed", r#"["rows"]"#),
-        anchor("narrowed", r#"["secret"]"#),
         anchor("gone", r#"["secret"]"#),
         "{\"anchorId\":\"gone\"}\n".to_string(),
     ];
     files.write(path, &text.concat()).unwrap();
+    let before = learning_studio_core::anchors::read(&files, "paper")
+        .unwrap()
+        .items;
 
     let erased = erase::topic(&mut files, "secret", NOW).unwrap();
 
-    assert_eq!(erased.anchors_removed, 3);
+    assert_eq!(erased.anchors_left, ["both", "only"]);
     assert!(!files.0[path].contains("secret"), "{}", files.0[path]);
-    let left = learning_studio_core::anchors::read(&files, "paper")
-        .unwrap()
-        .items;
-    let ids: Vec<&str> = left.iter().map(|a| a.anchor_id.as_str()).collect();
-    assert_eq!(ids, ["both", "moved"]);
-    assert!(left.iter().all(|a| a.topic_ids == ["rows"]));
+    assert_eq!(files.0[path].lines().count(), text.len());
+    let mut expected = before;
+    for a in &mut expected {
+        a.topic_ids.retain(|t| t != "secret");
+    }
+    let left = learning_studio_core::anchors::read(&files, "paper").unwrap();
+    assert_eq!(left.items, expected);
+
+    let all = erase::all(&mut files, NOW).unwrap();
+    assert_eq!(all.anchors_left, ["both", "moved", "only"]);
+    assert_eq!(files.0[path].lines().count(), text.len());
+}
+
+#[test]
+fn an_offset_beyond_14_hours_is_refused_and_the_month_is_utc() {
+    let mut files = MemoryFiles::default();
+    let mut late = event("a", "2027-01-31T23:00:00Z");
+    for bad in [841, -841, i32::MIN] {
+        late.utc_offset_minutes = Some(bad);
+        assert!(events::append(&mut files, &late).is_err(), "{bad}");
+        assert!(events::append_all(&mut files, std::slice::from_ref(&late)).is_err());
+    }
+    assert!(files.0.is_empty());
+    late.utc_offset_minutes = Some(840);
+    events::append(&mut files, &late).unwrap();
+    assert!(files.0.contains_key(LOG));
+    let read = events::read(&files, None, None).unwrap().items;
+    assert_eq!(read[0].utc_offset_minutes, Some(840));
 }
 
 /// Counts what is read and written, by path.

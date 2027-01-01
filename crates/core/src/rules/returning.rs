@@ -5,8 +5,8 @@ use serde::Serialize;
 use super::history::{History, Step, Track};
 use super::memory;
 use super::{Params, reason};
-use crate::proto::{Event, Reason, Topic};
-use crate::time::{Millis, day, days_between};
+use crate::proto::{Event, Reason, Topic, TopicState};
+use crate::time::{Millis, days_between};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub enum Verdict {
@@ -16,7 +16,6 @@ pub enum Verdict {
     Faded,
     Lost,
     NeverSettled,
-    Weak,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -43,12 +42,28 @@ impl History<'_> {
     }
 }
 
-/// Judges the latest return, which stays on record for as long as an absence takes.
+/// The latest return, unless what is known by now says otherwise: a weak topic is reported
+/// as weak, not as a return, and a verdict never contradicts the topic's state.
 pub(super) fn verdict(track: &Track, pace: f64, now: Millis, params: &Params) -> Option<Returning> {
+    if track.weak(params, now).is_some() {
+        return None;
+    }
+    let found = judge(track, pace, now, params)?;
+    let (state, _) = track.state(params, pace, now);
+    let fits = match found.verdict {
+        Verdict::CheckFirst => true,
+        Verdict::StillThere => matches!(state, TopicState::Strong | TopicState::Developing),
+        Verdict::Faded | Verdict::Lost | Verdict::NeverSettled => state != TopicState::Strong,
+    };
+    fits.then_some(found)
+}
+
+/// Judges the latest return, which stays on record for a while.
+fn judge(track: &Track, pace: f64, now: Millis, params: &Params) -> Option<Returning> {
     let gone = |last: &Step, at: Millis| {
         let days = days_between(last.at, at);
         let recall = memory::recall(days, last.card.stability * pace);
-        days >= params.return_days || recall < params.return_recall
+        days >= params.return_days && recall < params.return_recall
     };
     let say = |verdict, text: &str, ids: Vec<&str>| {
         Some(Returning {
@@ -74,7 +89,7 @@ pub(super) fn verdict(track: &Track, pace: f64, now: Millis, params: &Params) ->
         return say(Verdict::CheckFirst, check, vec![last.id]);
     }
     let start = start?;
-    if days_between(track.uses[start].at, now) >= params.return_days {
+    if days_between(track.uses[start].at, now) >= params.verdict_days {
         return None;
     }
 
@@ -89,13 +104,23 @@ pub(super) fn verdict(track: &Track, pace: f64, now: Millis, params: &Params) ->
     let before = after.iter().find_map(|u| u.answer).unwrap_or_default();
     let strong = track.answers[..before].iter().rfind(|s| s.strong);
 
+    // A right answer unaided on a later day puts the return behind them.
+    let recovered = track
+        .answers
+        .iter()
+        .any(|s| s.unaided && s.correct && s.day > first.day);
+
     if let Some(strong) = strong {
-        let helped = after[..position]
-            .iter()
-            .any(|u| u.help.is_some() || u.answer.is_some());
+        let helped = !first.unaided
+            || after[..position]
+                .iter()
+                .any(|u| u.help.is_some() || u.answer.is_some());
         if first.correct && !helped {
             let ids = vec![strong.id, first.id];
             return say(Verdict::StillThere, "right at once after a break", ids);
+        }
+        if recovered {
+            return None;
         }
         if first.correct {
             let ids = vec![strong.id, first.id];
@@ -105,7 +130,7 @@ pub(super) fn verdict(track: &Track, pace: f64, now: Millis, params: &Params) ->
         let mut helped = false;
         for used in after[position + 1..]
             .iter()
-            .take_while(|u| day(u.at) == day(first.at))
+            .take_while(|u| u.day == first.day)
         {
             helped |= used.help.is_some();
             let Some(step) = used.answer.map(|a| &track.answers[a]) else {
@@ -123,13 +148,10 @@ pub(super) fn verdict(track: &Track, pace: f64, now: Millis, params: &Params) ->
         let ids = vec![strong.id, first.id];
         return say(Verdict::Faded, "known before, missed this time", ids);
     }
-    if let Some(ids) = track.never_settled() {
-        return say(
-            Verdict::NeverSettled,
-            "rarely recalled after the first day",
-            ids,
-        );
-    }
-    let ids = track.weak(params, now)?;
-    say(Verdict::Weak, "wrong on several days, and lately", ids)
+    let ids = track.never_settled(params).filter(|_| !recovered)?;
+    say(
+        Verdict::NeverSettled,
+        "rarely recalled after the first day",
+        ids,
+    )
 }

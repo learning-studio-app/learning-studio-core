@@ -51,8 +51,8 @@ export function createCore(files) {
     offerRefresher: (lesson, now) => call('offerRefresher', { lesson, now }),
     allowedNudge: (lesson, kind) => call('allowedNudge', { lesson, kind }),
     // Nothing is shared and nothing extra is asked for unless the caller says so.
-    context: ({ lesson, topicIds, share = 'beliefsOnly', nudges = false, pageWriting = false, now }) =>
-      call('context', { lesson, topicIds, share, nudges, pageWriting, now }),
+    context: ({ share = 'beliefsOnly', nudges = false, pageWriting = false, ...request }) =>
+      call('context', { share, nudges, pageWriting, ...request }),
 
     readTopics: () => call('readTopics'),
     putTopic: (topic) => void call('putTopic', topic),
@@ -65,8 +65,8 @@ export function createCore(files) {
     mergePages: (base, ours, theirs) => call('mergePages', { base, ours, theirs }),
     writeIndex: () => void call('writeIndex'),
 
-    createNote: ({ slug, labels = {}, body = '', now }) =>
-      call('createNote', { slug, labels: Object.entries(labels), body, now }),
+    createNote: ({ slug, labels = {}, body = '', now, utcOffsetMinutes }) =>
+      call('createNote', { slug, labels: Object.entries(labels), body, now, utcOffsetMinutes }),
     listNotes: () => call('listNotes'),
     readNote: (id) => call('readNote', { id }),
 

@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use super::memory::{self, Card, Observation};
 use super::{Params, reason};
 use crate::proto::{Answer, Confidence, Event, Reason, Topic, TopicState, event::What};
-use crate::time::{Millis, day, days_between, event_time};
+use crate::time::{Millis, days_between, event_time, local_day};
 
 /// Events with a usable time and an id, oldest first, each id once.
 pub fn ordered(events: &[Event]) -> Vec<(Millis, &Event)> {
@@ -23,11 +23,15 @@ pub fn ordered(events: &[Event]) -> Vec<(Millis, &Event)> {
 #[derive(Debug, Clone, Copy)]
 pub struct Step<'a> {
     pub at: Millis,
+    /// The day where the learner was.
+    pub day: i64,
     pub id: &'a str,
     pub correct: bool,
     pub confidence: Confidence,
     pub first_try: bool,
     pub cued: bool,
+    /// A first try, not cued, with no help on the topic earlier that day.
+    pub unaided: bool,
     /// Present when this was a spaced recall.
     pub spaced: Option<Observation>,
     pub mastery: f64,
@@ -40,6 +44,7 @@ pub struct Step<'a> {
 #[derive(Debug, Clone, Copy)]
 pub struct Use<'a> {
     pub at: Millis,
+    pub day: i64,
     pub id: &'a str,
     pub help: Option<&'a str>,
     /// Index into `answers`.
@@ -55,40 +60,57 @@ pub struct Track<'a> {
 }
 
 impl<'a> Track<'a> {
-    fn answer(&mut self, params: &Params, at: Millis, id: &'a str, a: &Answer) {
+    fn answer(&mut self, params: &Params, (at, day): (Millis, i64), id: &'a str, a: &Answer) {
         let confidence = a.confidence();
         let first_try = a.attempt <= 1;
+        let helped = self.uses.iter().rev().take_while(|u| u.day >= day);
+        let unaided = first_try && !a.cued && helped.into_iter().all(|u| u.help.is_none());
         let last = self.answers.last();
         let spaced = last
-            .filter(|l| first_try && !a.cued && day(at) > day(l.at))
+            .filter(|l| unaided && day > l.day)
             .map(|l| Observation {
                 days: days_between(l.at, at),
                 stability: l.card.stability,
                 correct: a.correct,
             });
         let card = match (last, spaced) {
-            (None, _) => memory::first_card(a.correct, confidence),
-            (Some(l), Some(o)) => memory::review(l.card, o.days, a.correct, confidence),
+            (None, _) => memory::first_card(a.correct),
+            (Some(l), Some(o)) => memory::review(l.card, o.days, a.correct),
             (Some(l), None) => l.card,
         };
         let before = last.map_or(params.mastery_prior, |l| l.mastery);
-        let mastery = memory::update_mastery(params, before, a.correct, confidence);
-        let strong = mastery >= params.strong_mastery
-            && self.answers.len() + 1 >= params.strong_answers
-            && first_try
-            && a.correct;
+        let mastery = memory::update_mastery(params, before, a.correct, !unaided);
+        let strong = unaided
+            && a.correct
+            && mastery >= params.strong_mastery
+            && self.unaided_rights() + 1 >= params.strong_answers;
         self.answers.push(Step {
             at,
+            day,
             id,
             correct: a.correct,
             confidence,
             first_try,
             cued: a.cued,
+            unaided,
             spaced,
             mastery,
             card,
             strong,
         });
+    }
+
+    fn unaided_rights(&self) -> usize {
+        self.answers
+            .iter()
+            .filter(|s| s.unaided && s.correct)
+            .count()
+    }
+
+    /// Enough unaided right answers since the last miss to call it behind them.
+    fn recovered(&self, params: &Params) -> bool {
+        let since_wrong = self.answers.iter().rev().take_while(|s| s.correct);
+        since_wrong.filter(|s| s.unaided).count() >= params.recovered_rights
     }
 
     pub fn mastery(&self, params: &Params) -> f64 {
@@ -125,8 +147,13 @@ impl<'a> Track<'a> {
         let mut tries = self.answers.iter().rev().filter(|s| s.first_try);
         let (latest, previous) = (tries.next(), tries.next());
 
+        // Weak comes first, so that no topic is both strong and missed again lately.
+        if let Some(wrong) = self.weak(params, now) {
+            let why = reason("wrong on several days, and lately", wrong);
+            return (TopicState::Shaky, Some(why));
+        }
         if mastery >= params.strong_mastery
-            && n >= params.strong_answers
+            && self.unaided_rights() >= params.strong_answers
             && latest.is_some_and(|s| s.correct)
             && recall >= params.strong_recall
         {
@@ -145,43 +172,39 @@ impl<'a> Track<'a> {
             let why = reason("likely fading since it was last seen", [last.id]);
             return (TopicState::Fading, Some(why));
         }
-        if n >= 2 {
-            if let (Some(a), Some(b)) = (latest, previous)
-                && a.correct != b.correct
-            {
-                let why = reason("the last two first tries disagree", [b.id, a.id]);
-                return (TopicState::Shaky, Some(why));
-            }
-            // Hesitant right answers move mastery slowly; without a miss they are not shaky.
-            let wrong = self.ids(|s| !s.correct);
-            if mastery < params.fading_mastery && !wrong.is_empty() {
-                let why = reason("mostly not right yet", wrong);
-                return (TopicState::Shaky, Some(why));
-            }
+        if let (Some(a), Some(b)) = (latest, previous)
+            && a.correct != b.correct
+        {
+            let why = reason("the last two first tries disagree", [b.id, a.id]);
+            return (TopicState::Shaky, Some(why));
+        }
+        let wrong = self.ids(|s| !s.correct);
+        if wrong.len() * 2 >= n {
+            let why = reason("mostly not right yet", wrong);
+            return (TopicState::Shaky, Some(why));
         }
         (TopicState::Developing, None)
     }
 
     /// Recalled under half the time, although it was right on the day it was taught.
-    pub fn never_settled(&self) -> Option<Vec<&'a str>> {
-        let taught = day(self.answers.first()?.at);
-        let right_then = self
-            .answers
-            .iter()
-            .any(|s| s.correct && day(s.at) == taught);
+    pub fn never_settled(&self, params: &Params) -> Option<Vec<&'a str>> {
+        let taught = self.answers.first()?.day;
+        let right_then = self.answers.iter().any(|s| s.correct && s.day == taught);
         let recalls = self.ids(|s| s.spaced.is_some());
         let right = self.ids(|s| s.spaced.is_some_and(|o| o.correct)).len();
-        (right_then && recalls.len() >= 2 && right * 2 < recalls.len()).then_some(recalls)
+        let rarely = recalls.len() >= 2 && right * 2 < recalls.len();
+        (right_then && rarely && !self.recovered(params)).then_some(recalls)
     }
 
     /// Wrong on two or more days, one of them lately.
     pub fn weak(&self, params: &Params, now: Millis) -> Option<Vec<&'a str>> {
         let wrong: Vec<&Step> = self.answers.iter().filter(|s| !s.correct).collect();
-        let days: BTreeSet<i64> = wrong.iter().map(|s| day(s.at)).collect();
+        let days: BTreeSet<i64> = wrong.iter().map(|s| s.day).collect();
         let lately = wrong
             .last()
             .is_some_and(|s| days_between(s.at, now) <= params.weak_days);
-        (days.len() >= 2 && lately).then(|| wrong.iter().map(|s| s.id).collect())
+        (days.len() >= 2 && lately && !self.recovered(params))
+            .then(|| wrong.iter().map(|s| s.id).collect())
     }
 }
 
@@ -200,6 +223,7 @@ pub struct History<'a> {
     pub(super) tracks: BTreeMap<&'a str, Track<'a>>,
     pub(super) topics: BTreeMap<&'a str, &'a Topic>,
     paces: BTreeMap<&'a str, Pace>,
+    offset: Option<i32>,
 }
 
 impl<'a> History<'a> {
@@ -208,11 +232,13 @@ impl<'a> History<'a> {
         let mut tracks: BTreeMap<&str, Track> = BTreeMap::new();
         for &(at, event) in &events {
             let id = event.event_id.as_str();
+            let day = local_day(at, event.utc_offset_minutes);
             let named: BTreeSet<&str> = event.topic_ids.iter().map(String::as_str).collect();
             for topic in named.into_iter().filter(|t| !t.is_empty()) {
                 let track = tracks.entry(topic).or_default();
                 let mut used = Use {
                     at,
+                    day,
                     id,
                     help: None,
                     answer: None,
@@ -227,7 +253,7 @@ impl<'a> History<'a> {
                     }
                     Some(What::Answer(a)) => {
                         used.answer = Some(track.answers.len());
-                        track.answer(params, at, id, a);
+                        track.answer(params, (at, day), id, a);
                     }
                     Some(What::Help(h)) => used.help = Some(h.kind.as_str()),
                     Some(What::Question(_) | What::Prediction(_))
@@ -262,7 +288,10 @@ impl<'a> History<'a> {
             })
             .collect();
 
+        let offset = events.last().and_then(|(_, e)| e.utc_offset_minutes);
+
         History {
+            offset,
             params: params.clone(),
             events,
             tracks,
@@ -274,6 +303,23 @@ impl<'a> History<'a> {
     /// The events that count, oldest first, each id once.
     pub fn events(&self) -> impl Iterator<Item = (Millis, &'a Event)> + '_ {
         self.events.iter().copied()
+    }
+
+    /// The newest event's distance from UTC in minutes: where the learner last was.
+    pub fn utc_offset_minutes(&self) -> Option<i32> {
+        self.offset
+    }
+
+    /// The local day on which the learner last worked with the topic.
+    pub fn last_used(&self, topic: &str) -> Option<i64> {
+        self.tracks.get(topic)?.uses.last().map(|u| u.day)
+    }
+
+    /// Right answers and all answers on the topic.
+    pub fn tally(&self, topic: &str) -> (usize, usize) {
+        self.tracks
+            .get(topic)
+            .map_or((0, 0), |t| (t.ids(|s| s.correct).len(), t.answers.len()))
     }
 
     /// The known topics, by id.

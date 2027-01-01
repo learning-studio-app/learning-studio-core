@@ -4,7 +4,11 @@ pub struct Params {
     pub mastery_prior: f64,
     pub mastery_alpha: f64,
 
+    /// A right answer that was not unaided moves mastery by this share of the usual step.
+    pub aided_gain: f64,
+
     pub strong_mastery: f64,
+    /// Unaided right answers needed to be strong.
     pub strong_answers: usize,
     /// Recall below this is fading, and `expected_by` is when it gets there.
     pub strong_recall: f64,
@@ -19,19 +23,31 @@ pub struct Params {
     pub overconfident_wrong: f64,
     pub underconfident_right: f64,
 
-    /// First tries needed before shown fluency replaces the declared one.
+    /// Unaided answers needed before shown fluency replaces the declared one.
     pub shown_min: usize,
-    /// Only the latest first tries count, so that progress shows.
+    /// Only the latest of them count, so that progress shows.
     pub shown_window: usize,
     /// Share of right answers from which fluency is some, working and fluent.
     pub shown_levels: [f64; 3],
+    /// Unaided answers and topics needed to show working fluency.
+    pub working_answers: usize,
+    pub working_topics: usize,
+    /// The same for fluent, with right spaced recalls too.
+    pub fluent_answers: usize,
+    pub fluent_topics: usize,
+    pub fluent_recalls: usize,
 
     pub help_min: usize,
     pub help_right: f64,
 
+    /// A topic returns after this many days away, if recall is also below `return_recall`.
     pub return_days: f64,
     pub return_recall: f64,
+    /// How long the verdict on a return stands.
+    pub verdict_days: f64,
     pub weak_days: f64,
+    /// Unaided right answers in a row that end being weak or never settled.
+    pub recovered_rights: usize,
 
     pub dismiss_days: f64,
     pub minutes_lost: i32,
@@ -48,6 +64,7 @@ impl Default for Params {
         Params {
             mastery_prior: 0.3,
             mastery_alpha: 0.3,
+            aided_gain: 0.5,
             strong_mastery: 0.8,
             strong_answers: 3,
             strong_recall: 0.8,
@@ -62,11 +79,18 @@ impl Default for Params {
             shown_min: 6,
             shown_window: 12,
             shown_levels: [0.25, 0.5, 0.8],
+            working_answers: 10,
+            working_topics: 3,
+            fluent_answers: 20,
+            fluent_topics: 4,
+            fluent_recalls: 6,
             help_min: 3,
             help_right: 2.0 / 3.0,
-            return_days: 30.0,
-            return_recall: 0.6,
+            return_days: 14.0,
+            return_recall: 0.8,
+            verdict_days: 30.0,
             weak_days: 14.0,
+            recovered_rights: 2,
             dismiss_days: 30.0,
             minutes_lost: 5,
             minutes_never_settled: 4,

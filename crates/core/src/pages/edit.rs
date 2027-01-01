@@ -10,6 +10,8 @@ use crate::error::{Result, refused};
 use crate::topics::check_id;
 
 pub const MAX_TEACHER_SENTENCES: usize = 12;
+/// In characters, without its footnotes.
+pub const MAX_SENTENCE_LENGTH: usize = 140;
 
 /// A paragraph or list item.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -266,6 +268,11 @@ impl Page {
             return refused("there is nothing to change");
         }
         check_sentence(&new)?;
+        if new.chars().count() > MAX_SENTENCE_LENGTH {
+            return refused(format!(
+                "keep the sentence to {MAX_SENTENCE_LENGTH} characters"
+            ));
+        }
         if evidence.is_empty() {
             return refused("name the events this comes from");
         }

@@ -72,6 +72,7 @@ fn request<'a>(lesson: &'a Context, step: &'a [String], share: Share) -> Request
         nudges: true,
         page_writing: false,
         now: NOON,
+        utc_offset_minutes: None,
         limits: Limits::default(),
     }
 }
@@ -191,10 +192,10 @@ fn lists_this_lessons_events_only_when_page_writing_is_open() {
     let built = build_for(&MemoryFiles::default(), &log, &topics(), &request);
     let text = built.text();
     assert!(
-        text.contains("- a2: 2026-12-24, Jacobian matrix, answered right"),
+        text.contains("- a2: 24 Dec 2026, Jacobian matrix, answered right"),
         "{text}"
     );
-    assert!(text.contains("- q1: 2026-12-24, Jacobian matrix, asked a question"));
+    assert!(text.contains("- q1: 24 Dec 2026, Jacobian matrix, asked a question"));
     assert!(!text.contains("a1:") && !text.contains("far") && !text.contains("SECRET"));
 }
 
@@ -424,4 +425,27 @@ fn five_years_of_events() {
     let built = build(&month_files, &history, &request).unwrap();
     println!("context: {:?}", timed.elapsed());
     println!("{} characters", built.text().chars().count());
+}
+
+#[test]
+fn dates_are_the_learners_own_and_say_how_long_ago() {
+    // 02:00 UTC on 21 Nov is still the evening of the 20th eight hours west.
+    let log: Vec<Event> = vec![serde_json::from_str(
+        r#"{"eventId":"a","at":"2026-11-21T02:00:00Z","utcOffsetMinutes":-480,"topicIds":["jacobian"],"answer":{"correct":true,"attempt":1}}"#,
+    )
+    .unwrap()];
+    let built = context(&MemoryFiles::default(), &log, Share::BeliefsOnly);
+    let text = built.text();
+    assert!(
+        text.contains("last used 20 Nov 2026, 42 days ago"),
+        "{text}"
+    );
+    assert!(text.contains("going well, few answers so far"), "{text}");
+    let (lesson, step) = (lesson(), vec!["jacobian".to_string()]);
+    let mut request = request(&lesson, &step, Share::BeliefsOnly);
+    // The same year as now, so no year.
+    request.now -= 20 * DAY;
+    request.utc_offset_minutes = Some(0);
+    let built = build_for(&MemoryFiles::default(), &log, &topics(), &request);
+    assert!(built.text().contains("last used 20 Nov, 22 days ago"));
 }

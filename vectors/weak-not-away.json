@@ -1,0 +1,151 @@
+{
+ "now": "2027-02-20T18:00:00+00:00",
+ "nextLesson": [],
+ "topics": [
+  {
+   "topicId": "torque",
+   "name": "torque",
+   "areaId": "physics"
+  },
+  {
+   "topicId": "momentum",
+   "name": "momentum",
+   "areaId": "physics"
+  }
+ ],
+ "events": [
+  {
+   "eventId": "weak-not-away-001",
+   "at": "2027-01-01T15:00:00+00:00",
+   "topicIds": [
+    "momentum"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "weak-not-away-002",
+   "at": "2027-01-02T15:01:00+00:00",
+   "topicIds": [
+    "momentum"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "weak-not-away-003",
+   "at": "2027-01-04T15:02:00+00:00",
+   "topicIds": [
+    "momentum"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "weak-not-away-004",
+   "at": "2027-01-12T15:03:00+00:00",
+   "topicIds": [
+    "momentum"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "weak-not-away-005",
+   "at": "2027-01-30T15:04:00+00:00",
+   "topicIds": [
+    "momentum"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM",
+    "correct": true
+   }
+  },
+  {
+   "eventId": "weak-not-away-006",
+   "at": "2027-02-04T15:00:00+00:00",
+   "topicIds": [
+    "torque"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM"
+   }
+  },
+  {
+   "eventId": "weak-not-away-007",
+   "at": "2027-02-07T15:00:00+00:00",
+   "topicIds": [
+    "torque"
+   ],
+   "answer": {
+    "checkId": "q",
+    "attempt": 1,
+    "confidence": "CONFIDENCE_MEDIUM"
+   }
+  }
+ ],
+ "expected": {
+  "topics": {
+   "momentum": {
+    "mastery": 0.8823,
+    "recallNow": 0.9639,
+    "stabilityDays": 65.0019,
+    "pace": 1.0,
+    "recalls": 4,
+    "expectedBy": "2027-07-05",
+    "state": "TOPIC_STATE_STRONG"
+   },
+   "torque": {
+    "mastery": 0.147,
+    "recallNow": 0.2915,
+    "stabilityDays": 0.286,
+    "pace": 1.0,
+    "recalls": 1,
+    "expectedBy": "2027-02-08",
+    "state": "TOPIC_STATE_SHAKY"
+   }
+  },
+  "areas": {
+   "physics": {
+    "sure": 0,
+    "sureWrong": 0,
+    "unsure": 0,
+    "unsureRight": 0,
+    "pace": 1.0,
+    "recalls": 5
+   }
+  },
+  "verdicts": {
+   "momentum": null,
+   "torque": null
+  },
+  "proposals": [
+   [
+    "torque",
+    "REFRESHER_REASON_WEAK"
+   ]
+  ],
+  "helps": [],
+  "mixUps": []
+ }
+}

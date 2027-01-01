@@ -81,7 +81,7 @@ pub fn erased(e: Erased) -> Value {
         "changedFiles": e.changed_files,
         "eventsRemoved": e.events_removed,
         "eventsEdited": e.events_edited,
-        "anchorsRemoved": e.anchors_removed,
+        "anchorsLeft": e.anchors_left,
         "notesLeft": e.notes_left,
         "unreadableMentions": e.unreadable_mentions,
     })

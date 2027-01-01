@@ -476,6 +476,9 @@ impl serde::Serialize for Area {
         if self.height != 0. {
             len += 1;
         }
+        if self.page != 0 {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("learning_studio.v1.Area", len)?;
         if self.x != 0. {
             struct_ser.serialize_field("x", &self.x)?;
@@ -488,6 +491,9 @@ impl serde::Serialize for Area {
         }
         if self.height != 0. {
             struct_ser.serialize_field("height", &self.height)?;
+        }
+        if self.page != 0 {
+            struct_ser.serialize_field("page", &self.page)?;
         }
         struct_ser.end()
     }
@@ -503,6 +509,7 @@ impl<'de> serde::Deserialize<'de> for Area {
             "y",
             "width",
             "height",
+            "page",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -511,6 +518,7 @@ impl<'de> serde::Deserialize<'de> for Area {
             Y,
             Width,
             Height,
+            Page,
             __SkipField__,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
@@ -537,6 +545,7 @@ impl<'de> serde::Deserialize<'de> for Area {
                             "y" => Ok(GeneratedField::Y),
                             "width" => Ok(GeneratedField::Width),
                             "height" => Ok(GeneratedField::Height),
+                            "page" => Ok(GeneratedField::Page),
                             _ => Ok(GeneratedField::__SkipField__),
                         }
                     }
@@ -560,6 +569,7 @@ impl<'de> serde::Deserialize<'de> for Area {
                 let mut y__ = None;
                 let mut width__ = None;
                 let mut height__ = None;
+                let mut page__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::X => {
@@ -594,6 +604,14 @@ impl<'de> serde::Deserialize<'de> for Area {
                                 Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
                             ;
                         }
+                        GeneratedField::Page => {
+                            if page__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("page"));
+                            }
+                            page__ = 
+                                Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
+                            ;
+                        }
                         GeneratedField::__SkipField__ => {
                             let _ = map_.next_value::<serde::de::IgnoredAny>()?;
                         }
@@ -604,6 +622,7 @@ impl<'de> serde::Deserialize<'de> for Area {
                     y: y__.unwrap_or_default(),
                     width: width__.unwrap_or_default(),
                     height: height__.unwrap_or_default(),
+                    page: page__.unwrap_or_default(),
                 })
             }
         }
@@ -1637,6 +1656,9 @@ impl serde::Serialize for Event {
         if !self.topic_ids.is_empty() {
             len += 1;
         }
+        if self.utc_offset_minutes.is_some() {
+            len += 1;
+        }
         if self.what.is_some() {
             len += 1;
         }
@@ -1655,6 +1677,9 @@ impl serde::Serialize for Event {
         }
         if !self.topic_ids.is_empty() {
             struct_ser.serialize_field("topicIds", &self.topic_ids)?;
+        }
+        if let Some(v) = self.utc_offset_minutes.as_ref() {
+            struct_ser.serialize_field("utcOffsetMinutes", v)?;
         }
         if let Some(v) = self.what.as_ref() {
             match v {
@@ -1713,6 +1738,8 @@ impl<'de> serde::Deserialize<'de> for Event {
             "context",
             "topic_ids",
             "topicIds",
+            "utc_offset_minutes",
+            "utcOffsetMinutes",
             "answer",
             "question",
             "prediction",
@@ -1736,6 +1763,7 @@ impl<'de> serde::Deserialize<'de> for Event {
             Source,
             Context,
             TopicIds,
+            UtcOffsetMinutes,
             Answer,
             Question,
             Prediction,
@@ -1775,6 +1803,7 @@ impl<'de> serde::Deserialize<'de> for Event {
                             "source" => Ok(GeneratedField::Source),
                             "context" => Ok(GeneratedField::Context),
                             "topicIds" | "topic_ids" => Ok(GeneratedField::TopicIds),
+                            "utcOffsetMinutes" | "utc_offset_minutes" => Ok(GeneratedField::UtcOffsetMinutes),
                             "answer" => Ok(GeneratedField::Answer),
                             "question" => Ok(GeneratedField::Question),
                             "prediction" => Ok(GeneratedField::Prediction),
@@ -1811,6 +1840,7 @@ impl<'de> serde::Deserialize<'de> for Event {
                 let mut source__ = None;
                 let mut context__ = None;
                 let mut topic_ids__ = None;
+                let mut utc_offset_minutes__ = None;
                 let mut what__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
@@ -1843,6 +1873,14 @@ impl<'de> serde::Deserialize<'de> for Event {
                                 return Err(serde::de::Error::duplicate_field("topicIds"));
                             }
                             topic_ids__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::UtcOffsetMinutes => {
+                            if utc_offset_minutes__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("utcOffsetMinutes"));
+                            }
+                            utc_offset_minutes__ = 
+                                map_.next_value::<::std::option::Option<::pbjson::private::NumberDeserialize<_>>>()?.map(|x| x.0)
+                            ;
                         }
                         GeneratedField::Answer => {
                             if what__.is_some() {
@@ -1939,6 +1977,7 @@ impl<'de> serde::Deserialize<'de> for Event {
                     source: source__,
                     context: context__,
                     topic_ids: topic_ids__.unwrap_or_default(),
+                    utc_offset_minutes: utc_offset_minutes__,
                     what: what__,
                 })
             }
@@ -4019,6 +4058,9 @@ impl serde::Serialize for Stroke {
         if !self.millis.is_empty() {
             len += 1;
         }
+        if self.tool != 0 {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("learning_studio.v1.Stroke", len)?;
         if self.color != 0 {
             struct_ser.serialize_field("color", &self.color)?;
@@ -4035,6 +4077,11 @@ impl serde::Serialize for Stroke {
         if !self.millis.is_empty() {
             struct_ser.serialize_field("millis", &self.millis)?;
         }
+        if self.tool != 0 {
+            let v = Tool::try_from(self.tool)
+                .map_err(|_| serde::ser::Error::custom(format!("Invalid variant {}", self.tool)))?;
+            struct_ser.serialize_field("tool", &v)?;
+        }
         struct_ser.end()
     }
 }
@@ -4050,6 +4097,7 @@ impl<'de> serde::Deserialize<'de> for Stroke {
             "xy",
             "pressure",
             "millis",
+            "tool",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -4059,6 +4107,7 @@ impl<'de> serde::Deserialize<'de> for Stroke {
             Xy,
             Pressure,
             Millis,
+            Tool,
             __SkipField__,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
@@ -4086,6 +4135,7 @@ impl<'de> serde::Deserialize<'de> for Stroke {
                             "xy" => Ok(GeneratedField::Xy),
                             "pressure" => Ok(GeneratedField::Pressure),
                             "millis" => Ok(GeneratedField::Millis),
+                            "tool" => Ok(GeneratedField::Tool),
                             _ => Ok(GeneratedField::__SkipField__),
                         }
                     }
@@ -4110,6 +4160,7 @@ impl<'de> serde::Deserialize<'de> for Stroke {
                 let mut xy__ = None;
                 let mut pressure__ = None;
                 let mut millis__ = None;
+                let mut tool__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Color => {
@@ -4155,6 +4206,12 @@ impl<'de> serde::Deserialize<'de> for Stroke {
                                     .into_iter().map(|x| x.0).collect())
                             ;
                         }
+                        GeneratedField::Tool => {
+                            if tool__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("tool"));
+                            }
+                            tool__ = Some(map_.next_value::<Tool>()? as i32);
+                        }
                         GeneratedField::__SkipField__ => {
                             let _ = map_.next_value::<serde::de::IgnoredAny>()?;
                         }
@@ -4166,10 +4223,88 @@ impl<'de> serde::Deserialize<'de> for Stroke {
                     xy: xy__.unwrap_or_default(),
                     pressure: pressure__.unwrap_or_default(),
                     millis: millis__.unwrap_or_default(),
+                    tool: tool__.unwrap_or_default(),
                 })
             }
         }
         deserializer.deserialize_struct("learning_studio.v1.Stroke", FIELDS, GeneratedVisitor)
+    }
+}
+impl serde::Serialize for Tool {
+    #[allow(deprecated)]
+    fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        let variant = match self {
+            Self::Unspecified => "TOOL_UNSPECIFIED",
+            Self::Pen => "TOOL_PEN",
+            Self::Pencil => "TOOL_PENCIL",
+            Self::Highlighter => "TOOL_HIGHLIGHTER",
+        };
+        serializer.serialize_str(variant)
+    }
+}
+impl<'de> serde::Deserialize<'de> for Tool {
+    #[allow(deprecated)]
+    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        const FIELDS: &[&str] = &[
+            "TOOL_UNSPECIFIED",
+            "TOOL_PEN",
+            "TOOL_PENCIL",
+            "TOOL_HIGHLIGHTER",
+        ];
+
+        struct GeneratedVisitor;
+
+        impl serde::de::Visitor<'_> for GeneratedVisitor {
+            type Value = Tool;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                write!(formatter, "expected one of: {:?}", &FIELDS)
+            }
+
+            fn visit_i64<E>(self, v: i64) -> std::result::Result<Self::Value, E>
+            where
+                E: serde::de::Error,
+            {
+                i32::try_from(v)
+                    .ok()
+                    .and_then(|x| x.try_into().ok())
+                    .ok_or_else(|| {
+                        serde::de::Error::invalid_value(serde::de::Unexpected::Signed(v), &self)
+                    })
+            }
+
+            fn visit_u64<E>(self, v: u64) -> std::result::Result<Self::Value, E>
+            where
+                E: serde::de::Error,
+            {
+                i32::try_from(v)
+                    .ok()
+                    .and_then(|x| x.try_into().ok())
+                    .ok_or_else(|| {
+                        serde::de::Error::invalid_value(serde::de::Unexpected::Unsigned(v), &self)
+                    })
+            }
+
+            fn visit_str<E>(self, value: &str) -> std::result::Result<Self::Value, E>
+            where
+                E: serde::de::Error,
+            {
+                match value {
+                    "TOOL_UNSPECIFIED" => Ok(Tool::Unspecified),
+                    "TOOL_PEN" => Ok(Tool::Pen),
+                    "TOOL_PENCIL" => Ok(Tool::Pencil),
+                    "TOOL_HIGHLIGHTER" => Ok(Tool::Highlighter),
+                    _ => Err(serde::de::Error::unknown_variant(value, FIELDS)),
+                }
+            }
+        }
+        deserializer.deserialize_any(GeneratedVisitor)
     }
 }
 impl serde::Serialize for Topic {
@@ -4349,7 +4484,6 @@ impl serde::Serialize for TopicState {
             Self::Strong => "TOPIC_STATE_STRONG",
             Self::Shaky => "TOPIC_STATE_SHAKY",
             Self::Fading => "TOPIC_STATE_FADING",
-            Self::InReview => "TOPIC_STATE_IN_REVIEW",
         };
         serializer.serialize_str(variant)
     }
@@ -4366,7 +4500,6 @@ impl<'de> serde::Deserialize<'de> for TopicState {
             "TOPIC_STATE_STRONG",
             "TOPIC_STATE_SHAKY",
             "TOPIC_STATE_FADING",
-            "TOPIC_STATE_IN_REVIEW",
         ];
 
         struct GeneratedVisitor;
@@ -4412,7 +4545,6 @@ impl<'de> serde::Deserialize<'de> for TopicState {
                     "TOPIC_STATE_STRONG" => Ok(TopicState::Strong),
                     "TOPIC_STATE_SHAKY" => Ok(TopicState::Shaky),
                     "TOPIC_STATE_FADING" => Ok(TopicState::Fading),
-                    "TOPIC_STATE_IN_REVIEW" => Ok(TopicState::InReview),
                     _ => Err(serde::de::Error::unknown_variant(value, FIELDS)),
                 }
             }

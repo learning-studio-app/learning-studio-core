@@ -8,7 +8,8 @@ links it. The plugin runs it as WebAssembly. The agreed data model is in
 
 1. **Events** (`knowledge/events/YYYY-MM.jsonl`): what happened. One JSON object per line in
    proto JSON shape. Only appended, except by erasing. Sorted and deduplicated by `event_id`
-   when read.
+   when read. The month is the UTC one, whatever the event's `utc_offset_minutes` (at most 14
+   hours either way).
 2. **Beliefs** (`local/beliefs.json`): calculated from events by fixed rules. Never synced.
 3. **Knowledge** (`knowledge/wiki/`, `notes/`): loose Markdown with a label header.
 
@@ -44,10 +45,11 @@ local/index.sqlite
 
 ## Erasing (`erase.rs`)
 
-A topic can be erased, or everything the teacher knows: events, topics and pages, but not the
-learner's notes. Deleting is not enough, because a journal converted again, a course loaded
-again or a union merge with an older copy would bring the data back. So each erasure first
-appends `{"topicId" or "all", "at"}` to `knowledge/erased.jsonl`. It holds no learner text, is
+A topic can be erased, or everything the teacher knows: events, topics and pages. Notes, highlights
+and ink are the learner's and are never erased with them: anchors only lose the topic id.
+
+Deleting is not enough, because a journal converted again, a course loaded again or a union
+merge with an older copy would bring the data back. So each erasure first appends `{"topicId" or "all", "at"}` to `knowledge/erased.jsonl`. It holds no learner text, is
 synced, merges by union, and is never removed. The latest time per topic counts.
 
 - Events up to that time lose the topic, and are dropped when no topic is left. Page edits and
@@ -66,25 +68,33 @@ could delete one the learner has since started again.
 
 Starting values to tune, in one `Params` struct. They are not research results.
 
-An **answer** counts for every topic in its event. `first try` means `attempt <= 1`.
-A `cued` answer, or a second try, moves mastery as the plugin does, but is never recall evidence.
-A **spaced recall** is a first try, not cued, on a later UTC day than the topic's last evidence.
+An **answer** counts for every topic in its event. `first try` means `attempt <= 1`. A **day** is
+the learner's own: `at` moved by the event's `utc_offset_minutes`. An answer is **unaided** when
+it is a first try, not cued, and no help on that topic came earlier the same day. A **spaced
+recall** is an unaided answer on a later day than the topic's last answer.
+
+How sure the learner said they were is no evidence of knowing. It changes neither mastery,
+stability nor difficulty, only calibration, mix-ups and nudges: a right answer is "good", a wrong
+one "again". Here we leave the app's `engine.rs`, which weighs mastery by confidence, on purpose.
 
 | Signal | Rule |
 | --- | --- |
-| Mastery | The plugin's update, weighted by confidence, from 0.30, same parameters as `engine.rs` in the app |
+| Mastery | From 0.30, a step of 0.3 towards 1 or 0. A right answer that is not unaided takes half a step and never lifts mastery past 0.80 |
 | Stability | The plugin's spaced review formula (`fsrs.rs` in the app), fed by spaced recalls and the first answer |
 | Recall now | `(1 + 19/81 · days / (stability · pace))^-0.5`; absent before the first answer |
 | Expected by | The time when that reaches 0.80 |
 | Pace, per area | From 20 spaced recalls: the multiplier in 0.25 to 4 that best explains them, with a log-normal prior around 1 (sigma 0.5). Before that 1.0. |
-| Strong | Mastery ≥ 0.80, 3 or more answers, last first try right, recall ≥ 0.80 |
-| Fading | Was strong or had mastery ≥ 0.60 with 2 or more answers, and recall < 0.80 |
-| Shaky | 2 or more answers, and either mastery < 0.60 with a wrong answer among them, or the last two first tries disagree |
-| Developing | Anything else with evidence |
-| Overconfident, per area | 5 or more first tries with high confidence, 40% or more wrong |
-| Underconfident, per area | 5 or more with low confidence, 75% or more right |
-| Declared fluency | The latest `Declared` for the area. Starting depth until 6 first tries exist there, then shown fluency |
-| Recurring mix-up | Wrong with high confidence on two different days |
+| Weak | Wrong on two or more days, one in the last 14, and not two unaided right answers in a row since |
+| Strong | Not weak, mastery ≥ 0.80, 3 or more unaided right answers, last first try right, recall ≥ 0.80 |
+| Fading | Neither of those, was strong or had mastery ≥ 0.60 with 2 or more answers, and recall < 0.80 |
+| Shaky | Weak; or not fading, and the last two first tries disagree or half or more of all answers are wrong |
+| Developing | Anything else with evidence: going well, not yet known |
+| Calibration, per area | Counts unaided answers only |
+| Overconfident | 5 or more with high confidence, 40% or more wrong |
+| Underconfident | 5 or more with low confidence, 75% or more right |
+| Declared fluency | The latest `Declared` for the area. Starting depth until fluency is shown |
+| Shown fluency, per area | From 6 unaided answers, by the right share of the last 12: under 25% new, then some. Working needs 50%, 10 unaided answers and 3 topics. Fluent needs 80%, 20 answers, 4 topics and 6 right spaced recalls |
+| Recurring mix-up | Wrong with high confidence on two different days; ends with two unaided right answers on different days since the last such one |
 | What helps | One help kind followed by a right answer on the same topic that day, in two thirds of 3 or more uses |
 | Correction | The learner's "that's not right" on a topic: evidence before it no longer counts for that topic |
 
@@ -92,26 +102,30 @@ Each claim carries `Reason`s with the event ids behind it.
 
 ### Coming back to a topic
 
-A topic **returns** when it is used 30 days or more after its last evidence, or when recall is
-under 0.60. The verdict needs at least one first try after the return:
+A topic **returns** after real time away and likely forgetting: 14 days or more since its last
+answer **and** recall under 0.80. A weak topic is reported as weak, never as a return. The verdict
+needs a first try, not cued, after the return:
 
 | Before | After the return | Verdict |
 | --- | --- | --- |
-| Was ever strong | First try right, no help before it | Still there |
+| Was ever strong | Right and unaided, with nothing on the topic before it | Still there |
 | Was ever strong | Wrong or helped, then right the same day; or wrong and not tried again | Faded |
 | Was ever strong | Wrong again after help or a second try | Lost |
-| Two or more spaced recalls, under half right, but right on the day it was taught | any | Never settled |
-| Wrong on two or more days, one in the last 14 | any | Weak |
+| Never strong | Two or more spaced recalls, under half right, but right on the day it was taught | Never settled |
 
-Without an answer the verdict is "ask one quick check first". A verdict stands for 30 days. A topic that
-fits no row gets none.
+Without an answer the verdict is "ask one quick check first". A verdict stands for 30 days. A topic
+that fits no row gets none. A verdict never contradicts the state: an unaided right answer on a
+later day ends all but "still there", and that one goes once the topic turns shaky or fading.
 
 ### Refreshers
 
 The backlog is the latest `Refresher` event per `refresher_id`. The core proposes, in this
 order: prerequisites of the next lesson's topics that are fading or weak; weak and never
-settled; fading. One open refresher per topic. Dismissed means no new proposal for that
-topic and reason for 30 days. Minutes are 1 to 5. At most one is offered per lesson.
+settled; fading. One open refresher per topic. An open one is no longer offered or counted once
+the topic has **recovered**: answered right unaided since it was planned, not weak, and strong or
+recall ≥ 0.80. It is proposed again only if the topic turns fading or weak. Dismissed means no new
+proposal for that topic and reason for 30 days. Minutes are 1 to 5. At most one is offered per
+lesson.
 
 ### Nudges
 
@@ -126,7 +140,8 @@ or more uses with under 20% taken, and at most one nudge is allowed per lesson.
   (`[^3]`) whose definitions read `event <event_id>, …`. Everything else is the learner's.
 - The teacher edits through `edit_page(page, section, old_text, new_text, evidence)`. It is
   refused without an existing event id, when `old_text` isn't a teacher sentence as the
-  teacher last wrote it, or when it would make a 13th teacher sentence on the page.
+  teacher last wrote it, or when it would make a 13th teacher sentence on the page. The new
+  sentence is one line of at most 140 characters, without a heading, HTML comment or footnote.
 - Each edit returns a `PageEdit` event to append. A teacher sentence that no longer matches
   its last `PageEdit` has been reworded by the learner, so it is the learner's.
 - Merging two versions of a page needs their common ancestor. Sections merge on their own.
@@ -136,6 +151,7 @@ or more uses with under 20% taken, and at most one nudge is allowed per lesson.
 
 Notes are the learner's. The core never rewrites a note's body. An anchor finds its place by
 version and area, else by quote with the words before and after it, else it is lost but kept.
+A note's id and folder carry the learner's local date.
 
 ## Search (`search.rs`)
 
@@ -149,3 +165,11 @@ direct prerequisites, the beliefs behind them with reasons, one refresher, and o
 nudge. Limited in size, and the learner's text is clearly marked as quoted data. A cloud
 provider gets pages and notes only after the learner agreed to that provider. Without that
 the context has beliefs and rules only, with no text from the wiki or notes.
+
+States read as: new here; going well, few answers so far; still settling (shaky); solid; not used
+for a while (fading). Each topic says when it was last used, such as "last used 20 Nov, 42 days
+ago". Shown fluency reads as getting started, knows the basics, uses it well or deep, so that it
+is never mistaken for what the learner declared. Dates are the learner's own, with the year only
+when it is not this one; "today" uses the newest event's offset unless the request gives one. A
+refresher "may have faded" until a check has shown that it did. A nudge to refresh says how many
+answers were right and when the topic was last used.

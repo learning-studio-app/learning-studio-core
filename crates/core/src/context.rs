@@ -9,11 +9,11 @@ use crate::error::Result;
 use crate::events::date;
 use crate::pages::{self, Kind, Page};
 use crate::proto::{
-    Confidence, Context, Event, Fluency, NudgeKind, Reason, RefresherReason, RefresherStatus,
-    TopicState, event::What,
+    Confidence, Context, Event, Fluency, NudgeKind, Reason, RefresherReason, TopicState,
+    event::What,
 };
 use crate::rules::{AreaBelief, Beliefs, History, Verdict, WhatHelps};
-use crate::time::Millis;
+use crate::time::{DAY, Millis, local_day};
 use crate::{Files, anchors, notes};
 
 /// What the model in use may be given.
@@ -61,6 +61,8 @@ pub struct Request<'a> {
     /// Lists this lesson's event ids, to cite as evidence.
     pub page_writing: bool,
     pub now: Millis,
+    /// Minutes ahead of UTC where the learner is. The newest event's when not given.
+    pub utc_offset_minutes: Option<i32>,
     pub limits: Limits,
 }
 
@@ -71,6 +73,8 @@ pub struct TopicBrief {
     /// Only built on by this step, not part of it.
     pub prerequisite: bool,
     pub state: &'static str,
+    /// Such as "20 Nov, 42 days ago"; none if never used.
+    pub last_used: Option<String>,
     /// Said when the topic has come back after a long time.
     pub returning: Option<&'static str>,
     pub reasons: Vec<Reason>,
@@ -296,10 +300,10 @@ fn paragraphs(page: &Page, events: &[Event], about: &BTreeSet<String>) -> Vec<Pa
 fn state_words(state: TopicState) -> &'static str {
     match state {
         TopicState::Unspecified => "new here",
-        TopicState::Developing | TopicState::Shaky => "still settling",
+        TopicState::Developing => "going well, few answers so far",
+        TopicState::Shaky => "still settling",
         TopicState::Strong => "solid",
         TopicState::Fading => "not used for a while",
-        TopicState::InReview => "in review",
     }
 }
 
@@ -310,7 +314,6 @@ fn verdict_words(verdict: Verdict) -> &'static str {
         Verdict::Faded => "back after a while, and faded",
         Verdict::Lost => "back after a while, and gone for now",
         Verdict::NeverSettled => "it never settled",
-        Verdict::Weak => "missed again lately",
     }
 }
 
@@ -324,13 +327,54 @@ fn fluency_words(level: Fluency) -> Option<&'static str> {
     }
 }
 
+/// What answers have shown, in words the learner's own choices don't use.
+fn shown_words(level: Fluency) -> Option<&'static str> {
+    match level {
+        Fluency::Unspecified => None,
+        Fluency::New => Some("getting started"),
+        Fluency::Some => Some("knows the basics"),
+        Fluency::Working => Some("uses it well"),
+        Fluency::Fluent => Some("deep"),
+    }
+}
+
+/// When it is, for dates as the learner knows them.
+#[derive(Clone, Copy)]
+struct Today {
+    day: i64,
+}
+
+impl Today {
+    /// A local day such as "20 Nov", with the year only when it is not this one.
+    fn date(self, day: i64) -> String {
+        const MONTHS: [&str; 12] = [
+            "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+        ];
+        let (year, month, of_month) = date(day.saturating_mul(DAY));
+        let month = MONTHS[(month.clamp(1, 12) - 1) as usize];
+        if year == date(self.day.saturating_mul(DAY)).0 {
+            format!("{of_month} {month}")
+        } else {
+            format!("{of_month} {month} {year}")
+        }
+    }
+
+    fn since(self, day: i64) -> String {
+        match (self.day - day).max(0) {
+            0 => "today".to_string(),
+            1 => format!("{}, 1 day ago", self.date(day)),
+            days => format!("{}, {days} days ago", self.date(day)),
+        }
+    }
+}
+
 fn subject_lines(area: &AreaBelief, names: &str) -> String {
     let c = &area.calibration;
     let mut out = format!("Subject of {names}:");
     if let Some(level) = fluency_words(area.declared) {
         out.push_str(&format!("\n- declared: {level}"));
     }
-    if let Some(level) = fluency_words(area.shown) {
+    if let Some(level) = shown_words(area.shown) {
         out.push_str(&format!("\n- shown so far: {level}"));
     }
     if c.sure > 0 {
@@ -355,7 +399,12 @@ fn same_lesson(context: Option<&Context>, lesson: &Context) -> bool {
 }
 
 /// One line per thing the learner did in this lesson, with the id to cite.
-fn evidence(history: &History, request: &Request, names: &BTreeMap<&str, String>) -> Vec<String> {
+fn evidence(
+    history: &History,
+    request: &Request,
+    today: Today,
+    names: &BTreeMap<&str, String>,
+) -> Vec<String> {
     let found: Vec<String> = history
         .events()
         .filter(|(_, e)| same_lesson(e.context.as_ref(), request.lesson))
@@ -382,10 +431,10 @@ fn evidence(history: &History, request: &Request, names: &BTreeMap<&str, String>
                 .iter()
                 .filter_map(|t| names.get(t.as_str()).map(|name| escape(name)))
                 .collect();
-            let (year, month, day) = date(at);
             let line = format!(
-                "- {}: {year:04}-{month:02}-{day:02}, {}, {did}",
+                "- {}: {}, {}, {did}",
                 escape(&e.event_id),
+                today.date(local_day(at, e.utc_offset_minutes)),
                 topics.join(" and "),
             );
             (!topics.is_empty()).then_some(line)
@@ -406,7 +455,14 @@ fn refresher(
         RefresherReason::Lost => "it needs rebuilding",
         RefresherReason::NeverSettled => "it has not settled yet",
         RefresherReason::Weak => "it was missed again lately",
-        RefresherReason::Faded | RefresherReason::Unspecified => "it has faded",
+        RefresherReason::Faded | RefresherReason::Unspecified => {
+            // Only a check shows that it has.
+            let checked = history.returning(&r.topic_id, request.now);
+            match checked.map(|c| c.verdict) {
+                Some(Verdict::Faded) => "it has faded",
+                _ => "it may have faded",
+            }
+        }
     };
     let topic = names.get(r.topic_id.as_str())?.clone();
     Some(OfferedRefresher {
@@ -422,6 +478,7 @@ fn refresher(
 fn nudge(
     history: &History,
     request: &Request,
+    today: Today,
     subjects: &[AreaBelief],
     offered: Option<&OfferedRefresher>,
 ) -> Option<AllowedNudge> {
@@ -429,7 +486,17 @@ fn nudge(
         return None;
     }
     let mut candidates = Vec::new();
-    let refresh = offered.map(|r| format!("{} before this: {}", r.topic, r.why));
+    let refresh = offered.map(|r| {
+        let mut why = format!("{} before this: {}", r.topic, r.why);
+        let (right, of) = history.tally(&r.topic_id);
+        if of > 0 {
+            why.push_str(&format!("; {right} of {of} answers right"));
+        }
+        if let Some(day) = history.last_used(&r.topic_id) {
+            why.push_str(&format!("; last used {}", today.since(day)));
+        }
+        why
+    });
     if let Some(why) = &refresh {
         candidates.push((NudgeKind::Default, "default", why.clone()));
     }
@@ -443,16 +510,7 @@ fn nudge(
         let why = format!("right {} of {} times when unsure", c.unsure_right, c.unsure);
         candidates.push((NudgeKind::Feedback, "feedback", why));
     }
-    let waiting = history
-        .backlog()
-        .iter()
-        .filter(|r| {
-            matches!(
-                r.status(),
-                RefresherStatus::Planned | RefresherStatus::Snoozed | RefresherStatus::Offered
-            )
-        })
-        .count();
+    let waiting = history.waiting_refreshers(request.now).len();
     if waiting >= 3 {
         let why = format!("{waiting} refreshers are waiting");
         candidates.push((NudgeKind::FewerChoices, "fewer_choices", why));
@@ -629,6 +687,12 @@ pub fn build(files: &dyn Files, history: &History, request: &Request) -> Result<
         helps,
         ..
     } = history.beliefs_where(request.now, |id| wanted.iter().any(|(w, _)| *w == id));
+    let offset = request
+        .utc_offset_minutes
+        .or_else(|| history.utc_offset_minutes());
+    let today = Today {
+        day: local_day(request.now, offset),
+    };
     let mut briefs = Vec::new();
     for &(id, prerequisite) in &wanted {
         let belief = beliefs.iter().find(|b| b.topic_id == id);
@@ -644,6 +708,7 @@ pub fn build(files: &dyn Files, history: &History, request: &Request) -> Result<
                 .unwrap_or_else(|| "an unnamed topic".to_string()),
             prerequisite,
             state: state_words(belief.map_or(TopicState::Unspecified, |b| b.state())),
+            last_used: history.last_used(id).map(|day| today.since(day)),
             returning,
             reasons: belief.map_or_else(Vec::new, |b| b.reasons.clone()),
         });
@@ -669,6 +734,9 @@ pub fn build(files: &dyn Files, history: &History, request: &Request) -> Result<
         let mut text = format!("{} ({part}): {}", escape(&t.name), t.state);
         if let Some(returning) = t.returning {
             text.push_str(&format!("; {returning}"));
+        }
+        if let Some(when) = &t.last_used {
+            text.push_str(&format!("; last used {when}"));
         }
         for reason in &t.reasons {
             text.push_str(&format!("\n- {}", escape(&reason.text)));
@@ -704,7 +772,7 @@ pub fn build(files: &dyn Files, history: &History, request: &Request) -> Result<
             .map(topic_paragraph),
     );
     if request.page_writing {
-        let lines = evidence(history, request, &names);
+        let lines = evidence(history, request, today, &names);
         if !lines.is_empty() {
             let text = format!(
                 "This lesson's events, to cite as evidence:\n{}",
@@ -715,7 +783,7 @@ pub fn build(files: &dyn Files, history: &History, request: &Request) -> Result<
     }
 
     let refresher = refresher(history, request, &names);
-    let nudge = nudge(history, request, &subjects, refresher.as_ref());
+    let nudge = nudge(history, request, today, &subjects, refresher.as_ref());
     let limit = (request.limits.beliefs).min(request.limits.total.saturating_sub(600));
     let mut context = LearnerContext {
         topics: briefs,

@@ -71,7 +71,7 @@ export interface Beliefs {
 }
 
 export interface Returning {
-  verdict: 'CheckFirst' | 'StillThere' | 'Faded' | 'Lost' | 'NeverSettled' | 'Weak';
+  verdict: 'CheckFirst' | 'StillThere' | 'Faded' | 'Lost' | 'NeverSettled';
   reasons: ReasonJson[];
 }
 
@@ -92,6 +92,8 @@ export interface ContextRequest {
   /** Lists this lesson's event ids, to cite as evidence. */
   pageWriting?: boolean;
   now: Millis;
+  /** Minutes ahead of UTC where the learner is. The newest event's when not given. */
+  utcOffsetMinutes?: number;
 }
 
 /** A page or note, as sent: escaped and possibly cut. */
@@ -109,6 +111,8 @@ export interface LearnerContext {
     name: string;
     prerequisite: boolean;
     state: string;
+    /** Such as "20 Nov, 42 days ago". */
+    lastUsed: string | null;
     returning: string | null;
     reasons: ReasonJson[];
   }[];
@@ -182,7 +186,7 @@ export interface Erased {
   changedFiles: string[];
   eventsRemoved: number;
   eventsEdited: number;
-  anchorsRemoved: number;
+  anchorsLeft: string[];
   notesLeft: string[];
   unreadableMentions: number;
 }
@@ -219,6 +223,8 @@ export interface Core {
     labels?: Record<string, string>;
     body?: string;
     now: Millis;
+    /** Minutes ahead of UTC where the learner is; dates the note. */
+    utcOffsetMinutes?: number;
   }): Note;
   listNotes(): Note[];
   readNote(id: string): Note | null;

@@ -161,8 +161,10 @@ pub struct Erased {
     pub events_removed: usize,
     /// Events that also name other topics and only lost this one.
     pub events_edited: usize,
-    pub anchors_removed: usize,
-    /// Notes labelled with the topic. They are the learner's, so they stay.
+    /// Ids of the highlights and ink that were tied to it. Anchors and notes are the
+    /// learner's, so they stay.
+    pub anchors_left: Vec<String>,
+    /// Notes labelled with the topic.
     pub notes_left: Vec<String>,
     /// Damaged lines that mention the id and were left alone.
     pub unreadable_mentions: usize,
@@ -280,41 +282,21 @@ pub fn topic(files: &mut dyn Files, id: &str, now: Millis) -> Result<Erased> {
         })?;
     }
 
-    let mut gone = HashSet::new();
     for path in files.list(anchors::FOLDER)? {
-        // Decided by each anchor's latest line: dropping only that one would revive an older.
-        let alive = anchors::parse(&files.read(&path)?.unwrap_or_default()).items;
-        let doomed: HashSet<&str> = alive
-            .iter()
-            .filter(|a| match a.topic_ids.as_slice() {
-                [] => anchor_ids.contains(&a.anchor_id),
-                named => named.iter().all(|t| t == id),
-            })
-            .map(|a| a.anchor_id.as_str())
-            .collect();
+        for anchor in anchors::parse(&files.read(&path)?.unwrap_or_default()).items {
+            if anchor.topic_ids.iter().any(|t| t == id) || anchor_ids.contains(&anchor.anchor_id) {
+                erased.anchors_left.push(anchor.anchor_id);
+            }
+        }
+        // Older lines lose the id too, and no line is dropped.
         rewrite(files, &path, id, &mut erased, |mut anchor, _| {
-            let key = anchor.get("anchorId").or_else(|| anchor.get("anchor_id"));
-            let key = key.and_then(Value::as_str).unwrap_or_default().to_string();
-            let named = take(&mut anchor, &["topicIds", "topic_ids"], id);
-            let others = ["topicIds", "topic_ids"]
-                .iter()
-                .any(|k| matches!(anchor.get(*k), Some(Value::Array(l)) if !l.is_empty()));
-            let removed = !alive.iter().any(|a| a.anchor_id == key);
-            if doomed.contains(key.as_str()) || removed && named && !others {
-                // A line with only the id is the removal itself and stays.
-                if anchor.len() == 1 {
-                    return Line::Keep;
-                }
-                gone.insert(key);
-                Line::Drop
-            } else if named {
+            if take(&mut anchor, &["topicIds", "topic_ids"], id) {
                 Line::Replace(Value::Object(anchor).to_string())
             } else {
                 Line::Keep
             }
         })?;
     }
-    erased.anchors_removed = gone.len();
 
     rewrite(files, topics::PATH, id, &mut erased, |mut topic, _| {
         let key = topic.get("topicId").or_else(|| topic.get("topic_id"));
@@ -348,7 +330,7 @@ pub fn topic(files: &mut dyn Files, id: &str, now: Millis) -> Result<Erased> {
     Ok(erased)
 }
 
-/// Erases everything the teacher knows: events, topics and pages. Notes and their anchors
+/// Erases everything the teacher knows: events, topics and pages. Notes, highlights and ink
 /// are the learner's and stay.
 pub fn all(files: &mut dyn Files, now: Millis) -> Result<Erased> {
     let record = Map::from_iter([("all".to_string(), Value::Bool(true))]);
@@ -369,6 +351,12 @@ pub fn all(files: &mut dyn Files, now: Millis) -> Result<Erased> {
     }
     files.remove("local/beliefs.json")?;
     erased.notes_left = notes::list(files)?.into_iter().map(|n| n.path).collect();
+    for path in files.list(anchors::FOLDER)? {
+        let found = anchors::parse(&files.read(&path)?.unwrap_or_default()).items;
+        erased
+            .anchors_left
+            .extend(found.into_iter().map(|a| a.anchor_id));
+    }
     Ok(erased)
 }
 

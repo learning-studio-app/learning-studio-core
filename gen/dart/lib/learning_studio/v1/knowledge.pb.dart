@@ -46,6 +46,7 @@ class Event extends $pb.GeneratedMessage {
     Source? source,
     Context? context,
     $core.Iterable<$core.String>? topicIds,
+    $core.int? utcOffsetMinutes,
     Answer? answer,
     Question? question,
     Prediction? prediction,
@@ -65,6 +66,7 @@ class Event extends $pb.GeneratedMessage {
     if (source != null) result.source = source;
     if (context != null) result.context = context;
     if (topicIds != null) result.topicIds.addAll(topicIds);
+    if (utcOffsetMinutes != null) result.utcOffsetMinutes = utcOffsetMinutes;
     if (answer != null) result.answer = answer;
     if (question != null) result.question = question;
     if (prediction != null) result.prediction = prediction;
@@ -118,6 +120,8 @@ class Event extends $pb.GeneratedMessage {
     ..aOM<Context>(4, _omitFieldNames ? '' : 'context',
         subBuilder: Context.$_createMessage)
     ..pPS(5, _omitFieldNames ? '' : 'topicIds')
+    ..aI(6, _omitFieldNames ? '' : 'utcOffsetMinutes',
+        fieldType: $pb.PbFieldType.OS3)
     ..aOM<Answer>(10, _omitFieldNames ? '' : 'answer',
         subBuilder: Answer.$_createMessage)
     ..aOM<Question>(11, _omitFieldNames ? '' : 'question',
@@ -236,137 +240,147 @@ class Event extends $pb.GeneratedMessage {
   @$pb.TagNumber(5)
   $pb.PbList<$core.String> get topicIds => $_getList(4);
 
+  /// Minutes ahead of UTC where the learner was, so that "another day" means their day.
+  @$pb.TagNumber(6)
+  $core.int get utcOffsetMinutes => $_getIZ(5);
+  @$pb.TagNumber(6)
+  set utcOffsetMinutes($core.int value) => $_setSignedInt32(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasUtcOffsetMinutes() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearUtcOffsetMinutes() => $_clearField(6);
+
   @$pb.TagNumber(10)
-  Answer get answer => $_getN(5);
+  Answer get answer => $_getN(6);
   @$pb.TagNumber(10)
   set answer(Answer value) => $_setField(10, value);
   @$pb.TagNumber(10)
-  $core.bool hasAnswer() => $_has(5);
+  $core.bool hasAnswer() => $_has(6);
   @$pb.TagNumber(10)
   void clearAnswer() => $_clearField(10);
   @$pb.TagNumber(10)
-  Answer ensureAnswer() => $_ensure(5);
+  Answer ensureAnswer() => $_ensure(6);
 
   @$pb.TagNumber(11)
-  Question get question => $_getN(6);
+  Question get question => $_getN(7);
   @$pb.TagNumber(11)
   set question(Question value) => $_setField(11, value);
   @$pb.TagNumber(11)
-  $core.bool hasQuestion() => $_has(6);
+  $core.bool hasQuestion() => $_has(7);
   @$pb.TagNumber(11)
   void clearQuestion() => $_clearField(11);
   @$pb.TagNumber(11)
-  Question ensureQuestion() => $_ensure(6);
+  Question ensureQuestion() => $_ensure(7);
 
   @$pb.TagNumber(12)
-  Prediction get prediction => $_getN(7);
+  Prediction get prediction => $_getN(8);
   @$pb.TagNumber(12)
   set prediction(Prediction value) => $_setField(12, value);
   @$pb.TagNumber(12)
-  $core.bool hasPrediction() => $_has(7);
+  $core.bool hasPrediction() => $_has(8);
   @$pb.TagNumber(12)
   void clearPrediction() => $_clearField(12);
   @$pb.TagNumber(12)
-  Prediction ensurePrediction() => $_ensure(7);
+  Prediction ensurePrediction() => $_ensure(8);
 
   @$pb.TagNumber(13)
-  Explanation get explanation => $_getN(8);
+  Explanation get explanation => $_getN(9);
   @$pb.TagNumber(13)
   set explanation(Explanation value) => $_setField(13, value);
   @$pb.TagNumber(13)
-  $core.bool hasExplanation() => $_has(8);
+  $core.bool hasExplanation() => $_has(9);
   @$pb.TagNumber(13)
   void clearExplanation() => $_clearField(13);
   @$pb.TagNumber(13)
-  Explanation ensureExplanation() => $_ensure(8);
+  Explanation ensureExplanation() => $_ensure(9);
 
   @$pb.TagNumber(14)
-  HelpUsed get help => $_getN(9);
+  HelpUsed get help => $_getN(10);
   @$pb.TagNumber(14)
   set help(HelpUsed value) => $_setField(14, value);
   @$pb.TagNumber(14)
-  $core.bool hasHelp() => $_has(9);
+  $core.bool hasHelp() => $_has(10);
   @$pb.TagNumber(14)
   void clearHelp() => $_clearField(14);
   @$pb.TagNumber(14)
-  HelpUsed ensureHelp() => $_ensure(9);
+  HelpUsed ensureHelp() => $_ensure(10);
 
   @$pb.TagNumber(15)
-  Exercise get exercise => $_getN(10);
+  Exercise get exercise => $_getN(11);
   @$pb.TagNumber(15)
   set exercise(Exercise value) => $_setField(15, value);
   @$pb.TagNumber(15)
-  $core.bool hasExercise() => $_has(10);
+  $core.bool hasExercise() => $_has(11);
   @$pb.TagNumber(15)
   void clearExercise() => $_clearField(15);
   @$pb.TagNumber(15)
-  Exercise ensureExercise() => $_ensure(10);
+  Exercise ensureExercise() => $_ensure(11);
 
   @$pb.TagNumber(16)
-  Declared get declared => $_getN(11);
+  Declared get declared => $_getN(12);
   @$pb.TagNumber(16)
   set declared(Declared value) => $_setField(16, value);
   @$pb.TagNumber(16)
-  $core.bool hasDeclared() => $_has(11);
+  $core.bool hasDeclared() => $_has(12);
   @$pb.TagNumber(16)
   void clearDeclared() => $_clearField(16);
   @$pb.TagNumber(16)
-  Declared ensureDeclared() => $_ensure(11);
+  Declared ensureDeclared() => $_ensure(12);
 
   @$pb.TagNumber(17)
-  Correction get correction => $_getN(12);
+  Correction get correction => $_getN(13);
   @$pb.TagNumber(17)
   set correction(Correction value) => $_setField(17, value);
   @$pb.TagNumber(17)
-  $core.bool hasCorrection() => $_has(12);
+  $core.bool hasCorrection() => $_has(13);
   @$pb.TagNumber(17)
   void clearCorrection() => $_clearField(17);
   @$pb.TagNumber(17)
-  Correction ensureCorrection() => $_ensure(12);
+  Correction ensureCorrection() => $_ensure(13);
 
   @$pb.TagNumber(18)
-  Nudge get nudge => $_getN(13);
+  Nudge get nudge => $_getN(14);
   @$pb.TagNumber(18)
   set nudge(Nudge value) => $_setField(18, value);
   @$pb.TagNumber(18)
-  $core.bool hasNudge() => $_has(13);
+  $core.bool hasNudge() => $_has(14);
   @$pb.TagNumber(18)
   void clearNudge() => $_clearField(18);
   @$pb.TagNumber(18)
-  Nudge ensureNudge() => $_ensure(13);
+  Nudge ensureNudge() => $_ensure(14);
 
   @$pb.TagNumber(19)
-  Refresher get refresher => $_getN(14);
+  Refresher get refresher => $_getN(15);
   @$pb.TagNumber(19)
   set refresher(Refresher value) => $_setField(19, value);
   @$pb.TagNumber(19)
-  $core.bool hasRefresher() => $_has(14);
+  $core.bool hasRefresher() => $_has(15);
   @$pb.TagNumber(19)
   void clearRefresher() => $_clearField(19);
   @$pb.TagNumber(19)
-  Refresher ensureRefresher() => $_ensure(14);
+  Refresher ensureRefresher() => $_ensure(15);
 
   @$pb.TagNumber(20)
-  PageEdit get pageEdit => $_getN(15);
+  PageEdit get pageEdit => $_getN(16);
   @$pb.TagNumber(20)
   set pageEdit(PageEdit value) => $_setField(20, value);
   @$pb.TagNumber(20)
-  $core.bool hasPageEdit() => $_has(15);
+  $core.bool hasPageEdit() => $_has(16);
   @$pb.TagNumber(20)
   void clearPageEdit() => $_clearField(20);
   @$pb.TagNumber(20)
-  PageEdit ensurePageEdit() => $_ensure(15);
+  PageEdit ensurePageEdit() => $_ensure(16);
 
   @$pb.TagNumber(21)
-  NoteTaken get noteTaken => $_getN(16);
+  NoteTaken get noteTaken => $_getN(17);
   @$pb.TagNumber(21)
   set noteTaken(NoteTaken value) => $_setField(21, value);
   @$pb.TagNumber(21)
-  $core.bool hasNoteTaken() => $_has(16);
+  $core.bool hasNoteTaken() => $_has(17);
   @$pb.TagNumber(21)
   void clearNoteTaken() => $_clearField(21);
   @$pb.TagNumber(21)
-  NoteTaken ensureNoteTaken() => $_ensure(16);
+  NoteTaken ensureNoteTaken() => $_ensure(17);
 }
 
 class Answer extends $pb.GeneratedMessage {
@@ -2234,18 +2248,22 @@ class NoteTaken extends $pb.GeneratedMessage {
   void clearAnchorId() => $_clearField(2);
 }
 
+/// A rectangle on a page, as fractions of the page's width and height from its top left,
+/// with the page shown upright. One highlight can span pages.
 class Area extends $pb.GeneratedMessage {
   factory Area({
     $core.double? x,
     $core.double? y,
     $core.double? width,
     $core.double? height,
+    $core.int? page,
   }) {
     final result = Area._();
     if (x != null) result.x = x;
     if (y != null) result.y = y;
     if (width != null) result.width = width;
     if (height != null) result.height = height;
+    if (page != null) result.page = page;
     return result;
   }
 
@@ -2267,6 +2285,7 @@ class Area extends $pb.GeneratedMessage {
     ..aD(2, _omitFieldNames ? '' : 'y')
     ..aD(3, _omitFieldNames ? '' : 'width')
     ..aD(4, _omitFieldNames ? '' : 'height')
+    ..aI(5, _omitFieldNames ? '' : 'page')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2324,8 +2343,19 @@ class Area extends $pb.GeneratedMessage {
   $core.bool hasHeight() => $_has(3);
   @$pb.TagNumber(4)
   void clearHeight() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.int get page => $_getIZ(4);
+  @$pb.TagNumber(5)
+  set page($core.int value) => $_setSignedInt32(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasPage() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearPage() => $_clearField(5);
 }
 
+/// Handwriting, in points (1/72 inch) from the top left of its own area. On a page, the
+/// anchor's first area says where that is.
 class Ink extends $pb.GeneratedMessage {
   factory Ink({
     $core.Iterable<Stroke>? strokes,
@@ -2408,6 +2438,7 @@ class Stroke extends $pb.GeneratedMessage {
     $core.Iterable<$core.int>? xy,
     $core.Iterable<$core.int>? pressure,
     $core.Iterable<$core.int>? millis,
+    Tool? tool,
   }) {
     final result = Stroke._();
     if (color != null) result.color = color;
@@ -2415,6 +2446,7 @@ class Stroke extends $pb.GeneratedMessage {
     if (xy != null) result.xy.addAll(xy);
     if (pressure != null) result.pressure.addAll(pressure);
     if (millis != null) result.millis.addAll(millis);
+    if (tool != null) result.tool = tool;
     return result;
   }
 
@@ -2432,11 +2464,12 @@ class Stroke extends $pb.GeneratedMessage {
       package:
           const $pb.PackageName(_omitMessageNames ? '' : 'learning_studio.v1'),
       createEmptyInstance: Stroke.$_createMessage)
-    ..aI(1, _omitFieldNames ? '' : 'color', fieldType: $pb.PbFieldType.OU3)
+    ..aI(1, _omitFieldNames ? '' : 'color', fieldType: $pb.PbFieldType.OF3)
     ..aD(2, _omitFieldNames ? '' : 'width')
     ..p<$core.int>(3, _omitFieldNames ? '' : 'xy', $pb.PbFieldType.KS3)
     ..p<$core.int>(4, _omitFieldNames ? '' : 'pressure', $pb.PbFieldType.KU3)
     ..p<$core.int>(5, _omitFieldNames ? '' : 'millis', $pb.PbFieldType.KU3)
+    ..aE<Tool>(6, _omitFieldNames ? '' : 'tool', enumValues: Tool.values)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2485,6 +2518,15 @@ class Stroke extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(5)
   $pb.PbList<$core.int> get millis => $_getList(4);
+
+  @$pb.TagNumber(6)
+  Tool get tool => $_getN(5);
+  @$pb.TagNumber(6)
+  set tool(Tool value) => $_setField(6, value);
+  @$pb.TagNumber(6)
+  $core.bool hasTool() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearTool() => $_clearField(6);
 }
 
 const $core.bool _omitFieldNames =

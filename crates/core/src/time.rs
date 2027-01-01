@@ -31,3 +31,15 @@ pub fn timestamp(at: Millis) -> Timestamp {
 pub fn event_time(event: &Event) -> Option<Millis> {
     millis(event.at.as_ref()?)
 }
+
+/// The day number where the learner was. Without an offset it is the UTC day.
+pub fn local_day(at: Millis, utc_offset_minutes: Option<i32>) -> i64 {
+    day(local(at, utc_offset_minutes))
+}
+
+/// `at` moved so that UTC date arithmetic on it gives the learner's own date.
+pub fn local(at: Millis, utc_offset_minutes: Option<i32>) -> Millis {
+    // No place is further from UTC than 14 hours.
+    let minutes = utc_offset_minutes.unwrap_or(0).clamp(-14 * 60, 14 * 60);
+    at.saturating_add(i64::from(minutes) * 60_000)
+}

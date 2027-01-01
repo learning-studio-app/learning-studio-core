@@ -9,11 +9,11 @@ const NOW: i64 = 1_799_107_200_000; // 2027-01-05T00:00:00Z
 fn creates_reads_and_lists_notes_without_touching_the_body() {
     let mut files = MemoryFiles::default();
     let body = "---\nnot a header\r\n- [ ] 行 and columns, no newline";
-    let note = notes::create(&mut files, "rows", &[("topics", "[rows]")], body, NOW).unwrap();
+    let note = notes::create(&mut files, "rows", &[("topics", "[rows]")], body, NOW, None).unwrap();
     assert_eq!(note.path, "learner_repo/notes/2027/2027-01-05-rows.md");
     assert_eq!(note.page.body(), format!("\n{body}"));
-    assert!(notes::create(&mut files, "rows", &[], "", NOW).is_err());
-    assert!(notes::create(&mut files, "../x", &[], "", NOW).is_err());
+    assert!(notes::create(&mut files, "rows", &[], "", NOW, None).is_err());
+    assert!(notes::create(&mut files, "../x", &[], "", NOW, None).is_err());
 
     notes::set_label(&mut files, &note.id, "mood", "curious").unwrap();
     let read = notes::read(&files, &note.id).unwrap().unwrap();
@@ -94,4 +94,53 @@ fn finds_the_place_again() {
     };
     assert_eq!(find(&on_page, text, "v1"), Place::Areas);
     assert_eq!(find(&on_page, text, "v2"), Place::Lost);
+}
+
+#[test]
+fn a_note_is_dated_where_the_learner_is() {
+    let mut files = MemoryFiles::default();
+    let mut id = |slug, now, offset| {
+        notes::create(&mut files, slug, &[], "", now, offset)
+            .unwrap()
+            .path
+    };
+    // One hour before and after midnight UTC.
+    assert_eq!(
+        id("east", NOW - 3_600_000, Some(330)),
+        "learner_repo/notes/2027/2027-01-05-east.md"
+    );
+    assert_eq!(
+        id("west", NOW + 3_600_000, Some(-480)),
+        "learner_repo/notes/2027/2027-01-04-west.md"
+    );
+    // 2027-01-01T02:00:00Z is still the old year in the Americas.
+    assert_eq!(
+        id("year", 1_798_768_800_000, Some(-300)),
+        "learner_repo/notes/2026/2026-12-31-year.md"
+    );
+}
+
+#[test]
+fn highlights_spanning_pages_are_kept() {
+    let mut files = MemoryFiles::default();
+    let spanning = Anchor {
+        anchor_id: "h".into(),
+        source_version: "v1".into(),
+        areas: [3, 4]
+            .map(|page| Area {
+                page,
+                width: 0.5,
+                height: 0.1,
+                ..Area::default()
+            })
+            .to_vec(),
+        ink_file: "h.ink".into(),
+        ..Anchor::default()
+    };
+    anchors::put(&mut files, "paper", &spanning).unwrap();
+    assert_eq!(
+        anchors::read(&files, "paper").unwrap().items,
+        std::slice::from_ref(&spanning)
+    );
+    assert_eq!(find(&spanning, "", "v1"), Place::Areas);
 }

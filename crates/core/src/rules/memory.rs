@@ -1,8 +1,8 @@
-//! The arithmetic: the app's mastery update (`engine.rs`) and FSRS stability (`fsrs.rs`).
-//! The numbers, including the rounding at each step, are the same as there.
+//! The arithmetic: the app's mastery update (`engine.rs`) and FSRS stability (`fsrs.rs`),
+//! with the same rounding at each step. Unlike the app, how sure the learner said they were
+//! changes neither: it is no evidence of knowing. An answer is right or wrong, nothing else.
 
 use super::Params;
-use crate::proto::Confidence;
 
 const MIN_STABILITY: f64 = 0.1;
 const MAX_STABILITY: f64 = 36500.0;
@@ -12,7 +12,6 @@ const W: [f64; 19] = [
     1.9395, 0.11, 0.29605, 2.2698, 0.2315, 2.9898, 0.51655, 0.6621,
 ];
 const AGAIN: u8 = 1;
-const HARD: u8 = 2;
 const GOOD: u8 = 3;
 const EASY: u8 = 4;
 
@@ -20,17 +19,17 @@ pub fn round4(x: f64) -> f64 {
     (x * 10_000.0).round() / 10_000.0
 }
 
-pub fn update_mastery(params: &Params, before: f64, correct: bool, confidence: Confidence) -> f64 {
-    let base = params.mastery_alpha;
-    let alpha = match (correct, confidence) {
-        (false, Confidence::High) => round4(f64::min(f64::max(base, 0.6), base * 1.6)),
-        (false, Confidence::Low) => round4(base * 0.85),
-        (true, Confidence::High) => round4(f64::min(f64::max(base, 0.55), base * 1.35)),
-        (true, Confidence::Low) => round4(base * 0.55),
-        _ => base,
-    };
+/// An `aided` right answer counts for less, and can't lift mastery past strong.
+pub fn update_mastery(params: &Params, before: f64, correct: bool, aided: bool) -> f64 {
     let target = if correct { 1.0 } else { 0.0 };
-    round4((before + alpha * (target - before)).clamp(0.0, 1.0))
+    let smaller = correct && aided;
+    let alpha = params.mastery_alpha * if smaller { params.aided_gain } else { 1.0 };
+    let next = round4((before + alpha * (target - before)).clamp(0.0, 1.0));
+    if smaller {
+        next.min(before.max(params.strong_mastery))
+    } else {
+        next
+    }
 }
 
 /// Chance of remembering after `days`, for a memory of this stability.
@@ -49,13 +48,8 @@ pub struct Card {
     difficulty: f64,
 }
 
-fn rating(correct: bool, confidence: Confidence) -> u8 {
-    match (correct, confidence) {
-        (false, _) => AGAIN,
-        (true, Confidence::Low) => HARD,
-        (true, Confidence::High) => EASY,
-        _ => GOOD,
-    }
+fn rating(correct: bool) -> u8 {
+    if correct { GOOD } else { AGAIN }
 }
 
 fn init_difficulty(rating: u8) -> f64 {
@@ -76,15 +70,8 @@ fn short_term(stability: f64, rating: u8) -> f64 {
     stability * inc
 }
 
-fn remembered(d: f64, stability: f64, r: f64, rating: u8) -> f64 {
-    let hard = if rating == HARD { W[15] } else { 1.0 };
-    let easy = if rating == EASY { W[16] } else { 1.0 };
-    let inc = W[8].exp()
-        * (11.0 - d)
-        * stability.powf(-W[9])
-        * (((1.0 - r) * W[10]).exp() - 1.0)
-        * hard
-        * easy;
+fn remembered(d: f64, stability: f64, r: f64) -> f64 {
+    let inc = W[8].exp() * (11.0 - d) * stability.powf(-W[9]) * (((1.0 - r) * W[10]).exp() - 1.0);
     stability * (inc + 1.0)
 }
 
@@ -102,21 +89,21 @@ fn card(stability: f64, difficulty: f64) -> Card {
     }
 }
 
-pub fn first_card(correct: bool, confidence: Confidence) -> Card {
-    let rating = rating(correct, confidence);
+pub fn first_card(correct: bool) -> Card {
+    let rating = rating(correct);
     card(W[usize::from(rating - 1)], init_difficulty(rating))
 }
 
 /// One review, `days` after the card was last seen.
-pub fn review(before: Card, days: f64, correct: bool, confidence: Confidence) -> Card {
-    let rating = rating(correct, confidence);
+pub fn review(before: Card, days: f64, correct: bool) -> Card {
+    let rating = rating(correct);
     let (d, s) = (before.difficulty, before.stability);
     let stability = if days < 1.0 {
         short_term(s, rating)
     } else if rating == AGAIN {
         forgotten(d, s, recall(days, s))
     } else {
-        remembered(d, s, recall(days, s), rating)
+        remembered(d, s, recall(days, s))
     };
     card(stability, next_difficulty(d, rating))
 }

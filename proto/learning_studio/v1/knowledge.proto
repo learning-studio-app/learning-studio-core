@@ -9,6 +9,8 @@ message Event {
   Source source = 3;               // which device, and app or plugin
   Context context = 4;             // where in a course, lesson or paper
   repeated string topic_ids = 5;
+  // Minutes ahead of UTC where the learner was, so that "another day" means their day.
+  optional sint32 utc_offset_minutes = 6;
   oneof what {
     Answer answer = 10;
     Question question = 11;
@@ -39,7 +41,7 @@ message Belief {
   string topic_id = 1;
   double mastery = 2;
   optional double recall_now = 3;  // chance of remembering it today
-  TopicState state = 4;            // strong, shaky, fading, in review
+  TopicState state = 4;            // developing, strong, shaky, fading
   Calibration calibration = 5;
   Fluency declared = 6;
   Fluency shown = 7;
@@ -168,7 +170,7 @@ enum TopicState {
   TOPIC_STATE_STRONG = 2;
   TOPIC_STATE_SHAKY = 3;
   TOPIC_STATE_FADING = 4;
-  TOPIC_STATE_IN_REVIEW = 5;
+  reserved 5;
 }
 
 message Source {
@@ -229,13 +231,18 @@ message NoteTaken {
   string anchor_id = 2;
 }
 
+// A rectangle on a page, as fractions of the page's width and height from its top left,
+// with the page shown upright. One highlight can span pages.
 message Area {
   double x = 1;
   double y = 2;
   double width = 3;
   double height = 4;
+  int32 page = 5;                  // from 1
 }
 
+// Handwriting, in points (1/72 inch) from the top left of its own area. On a page, the
+// anchor's first area says where that is.
 message Ink {
   repeated Stroke strokes = 1;
   double width = 2;
@@ -243,10 +250,18 @@ message Ink {
 }
 
 message Stroke {
-  uint32 color = 1;
+  fixed32 color = 1;               // 0xAARRGGBB
   double width = 2;
-  repeated sint32 xy = 3;
-  repeated uint32 pressure = 4;
-  repeated uint32 millis = 5;
+  repeated sint32 xy = 3;          // hundredths of a point: x, y, then the change to each next
+  repeated uint32 pressure = 4;    // 0 to 1000 per point, or empty
+  repeated uint32 millis = 5;      // since the previous point, or empty
+  Tool tool = 6;
+}
+
+enum Tool {
+  TOOL_UNSPECIFIED = 0;
+  TOOL_PEN = 1;
+  TOOL_PENCIL = 2;
+  TOOL_HIGHLIGHTER = 3;
 }
 

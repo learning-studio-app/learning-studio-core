@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
 
-use super::history::History;
+use super::history::{History, Track};
 use super::returning::{Verdict, verdict};
 use super::{Params, reason, same_lesson};
 use crate::proto::{
@@ -27,14 +27,22 @@ pub fn backlog(events: &[Event]) -> Vec<Refresher> {
     History::new(events, &[], &Params::default()).backlog()
 }
 
-fn latest<'a>(events: &[(Millis, &'a Event)]) -> BTreeMap<&'a str, (Millis, &'a Refresher)> {
-    events
-        .iter()
-        .filter_map(|&(at, e)| match &e.what {
-            Some(What::Refresher(r)) => Some((r.refresher_id.as_str(), (at, r))),
-            _ => None,
-        })
-        .collect()
+/// A refresher as it stands, and when it was first recorded.
+struct Latest<'a> {
+    planned: Millis,
+    at: Millis,
+    r: &'a Refresher,
+}
+
+fn latest<'a>(events: &[(Millis, &'a Event)]) -> BTreeMap<&'a str, Latest<'a>> {
+    let mut found: BTreeMap<&str, Latest> = BTreeMap::new();
+    for &(at, e) in events {
+        if let Some(What::Refresher(r)) = &e.what {
+            let planned = found.get(r.refresher_id.as_str()).map_or(at, |l| l.planned);
+            found.insert(&r.refresher_id, Latest { planned, at, r });
+        }
+    }
+    found
 }
 
 fn open(r: &Refresher) -> bool {
@@ -65,7 +73,37 @@ impl History<'_> {
     pub fn backlog(&self) -> Vec<Refresher> {
         latest(&self.events)
             .into_values()
-            .map(|(_, r)| r.clone())
+            .map(|l| l.r.clone())
+            .collect()
+    }
+
+    /// Answered right unaided since the refresher was planned, and still remembered: there
+    /// is nothing left to refresh.
+    fn made_good(&self, track: &Track, since: Millis, topic: &str, now: Millis) -> bool {
+        let pace = self.pace_of(topic);
+        let right = |s: &super::history::Step| s.unaided && s.correct && s.at >= since;
+        track.weak(&self.params, now).is_none()
+            && track.answers.iter().any(right)
+            && (track.state(&self.params, pace, now).0 == TopicState::Strong
+                || track.recall(pace, now).unwrap_or_default() >= self.params.strong_recall)
+    }
+
+    /// Whether the refresher still waits: open, and not made good meanwhile.
+    fn waits(&self, refresher: &Latest, now: Millis) -> bool {
+        let topic = refresher.r.topic_id.as_str();
+        open(refresher.r)
+            && !self
+                .tracks
+                .get(topic)
+                .is_some_and(|t| self.made_good(t, refresher.planned, topic, now))
+    }
+
+    /// The refreshers still waiting, sorted by id.
+    pub fn waiting_refreshers(&self, now: Millis) -> Vec<&Refresher> {
+        latest(&self.events)
+            .into_values()
+            .filter(|l| self.waits(l, now))
+            .map(|l| l.r)
             .collect()
     }
 
@@ -81,19 +119,22 @@ impl History<'_> {
 
         let mut found = Vec::new();
         for (&id, track) in &history.tracks {
-            if backlog.values().any(|(_, r)| r.topic_id == id && open(r)) {
+            let mine = || backlog.values().filter(|l| l.r.topic_id == id);
+            if mine().any(|l| history.waits(l, now)) {
                 continue;
             }
             let pace = history.pace_of(id);
             let (state, why) = track.state(params, pace, now);
-            if state == TopicState::Strong {
+            let weak = track.weak(params, now);
+            let fading = state == TopicState::Fading;
+            // One that was made good is not asked for again unless the topic slips again.
+            let made_good = mine().any(|l| open(l.r));
+            if state == TopicState::Strong || made_good && !fading && weak.is_none() {
                 continue;
             }
             let back = verdict(track, pace, now, params);
             let judged = back.as_ref().map(|b| b.verdict);
-            let never_settled = track.never_settled();
-            let weak = track.weak(params, now);
-            let fading = state == TopicState::Fading;
+            let never_settled = track.never_settled(params);
 
             let group = if needed.contains(id) && (fading || weak.is_some()) {
                 0
@@ -121,11 +162,10 @@ impl History<'_> {
                 };
                 (RefresherReason::Faded, params.minutes_faded, why)
             };
-            let dismissed = backlog.values().any(|&(at, r)| {
-                r.topic_id == id
-                    && r.reason() == kind
-                    && r.status() == RefresherStatus::Dismissed
-                    && days_between(at, now) < params.dismiss_days
+            let dismissed = mine().any(|l| {
+                l.r.reason() == kind
+                    && l.r.status() == RefresherStatus::Dismissed
+                    && days_between(l.at, now) < params.dismiss_days
             });
             if dismissed {
                 continue;
@@ -156,10 +196,9 @@ impl History<'_> {
             return None;
         }
         let due = |r: &Refresher| r.due.as_ref().and_then(millis).unwrap_or_default();
-        latest(events)
-            .into_values()
-            .map(|(_, r)| r)
-            .filter(|r| open(r) && due(r) <= now)
+        self.waiting_refreshers(now)
+            .into_iter()
+            .filter(|r| due(r) <= now)
             .min_by_key(|r| (due(r), &r.refresher_id))
             .cloned()
     }

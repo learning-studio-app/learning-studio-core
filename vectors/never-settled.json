@@ -228,16 +228,16 @@
  "expected": {
   "topics": {
    "convexity": {
-    "mastery": 0.6483,
+    "mastery": 0.5033,
     "recallNow": 0.7309,
     "stabilityDays": 1.3567,
     "pace": 1.0,
     "recalls": 4,
     "expectedBy": "2027-01-18",
-    "state": "TOPIC_STATE_FADING"
+    "state": "TOPIC_STATE_SHAKY"
    },
    "duality": {
-    "mastery": 0.372,
+    "mastery": 0.2375,
     "recallNow": 0.546,
     "stabilityDays": 0.4026,
     "pace": 1.0,
@@ -258,7 +258,7 @@
   },
   "verdicts": {
    "convexity": null,
-   "duality": "CheckFirst"
+   "duality": null
   },
   "proposals": [
    [

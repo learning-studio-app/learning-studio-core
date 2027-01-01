@@ -4,7 +4,7 @@ use crate::Files;
 use crate::error::{Result, refused};
 use crate::events::date;
 use crate::pages::Page;
-use crate::time::Millis;
+use crate::time::{Millis, local};
 use crate::topics::check_id;
 
 pub const FOLDER: &str = "learner_repo/notes";
@@ -25,16 +25,18 @@ fn note_id(path: &str) -> Option<&str> {
     inside.rsplit('/').next()?.strip_suffix(".md")
 }
 
-/// Creates `notes/<year>/<date>-<slug>.md`, dated by `now`.
+/// Creates `notes/<year>/<date>-<slug>.md`, dated where the learner is: `now` moved by
+/// their offset from UTC.
 pub fn create(
     files: &mut dyn Files,
     slug: &str,
     labels: &[(&str, &str)],
     body: &str,
     now: Millis,
+    utc_offset_minutes: Option<i32>,
 ) -> Result<Note> {
     check_id(slug)?;
-    let (year, month, day) = date(now);
+    let (year, month, day) = date(local(now, utc_offset_minutes));
     let id = format!("{year:04}-{month:02}-{day:02}-{slug}");
     let path = format!("{FOLDER}/{year:04}/{id}.md");
     if files.read(&path)?.is_some() {

@@ -8,7 +8,7 @@ mod merge;
 use std::collections::BTreeMap;
 
 pub use blocks::{Block, Kind};
-pub use edit::{MAX_TEACHER_SENTENCES, Sentence};
+pub use edit::{MAX_SENTENCE_LENGTH, MAX_TEACHER_SENTENCES, Sentence};
 pub use merge::merge;
 
 use crate::Files;

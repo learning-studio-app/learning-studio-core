@@ -69,6 +69,7 @@ struct Step {
     nudges: bool,
     page_writing: bool,
     now: Millis,
+    utc_offset_minutes: Option<i32>,
 }
 
 #[derive(Deserialize)]
@@ -105,11 +106,13 @@ struct Versions {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct NewNote {
     slug: String,
     labels: Vec<(String, String)>,
     body: String,
     now: Millis,
+    utc_offset_minutes: Option<i32>,
 }
 
 #[derive(Deserialize)]
@@ -205,6 +208,7 @@ fn teacher_context(files: &dyn Files, step: Step) -> Result<Value> {
         nudges: step.nudges,
         page_writing: step.page_writing,
         now: step.now,
+        utc_offset_minutes: step.utc_offset_minutes,
         limits: Limits::default(),
     };
     let built = context::build(files, &history, &request)?;
@@ -325,7 +329,10 @@ pub fn call(
                 .iter()
                 .map(|(k, v)| (k.as_str(), v.as_str()))
                 .collect();
-            json::note(&notes::create(files, &a.slug, &labels, &a.body, a.now)?)
+            let offset = a.utc_offset_minutes;
+            json::note(&notes::create(
+                files, &a.slug, &labels, &a.body, a.now, offset,
+            )?)
         }
         "listNotes" => notes::list(files)?.iter().map(json::note).collect(),
         "readNote" => {

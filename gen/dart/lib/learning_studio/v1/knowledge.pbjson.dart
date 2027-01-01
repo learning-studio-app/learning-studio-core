@@ -57,7 +57,9 @@ const TopicState$json = {
     {'1': 'TOPIC_STATE_STRONG', '2': 2},
     {'1': 'TOPIC_STATE_SHAKY', '2': 3},
     {'1': 'TOPIC_STATE_FADING', '2': 4},
-    {'1': 'TOPIC_STATE_IN_REVIEW', '2': 5},
+  ],
+  '4': [
+    {'1': 5, '2': 5},
   ],
 };
 
@@ -65,8 +67,7 @@ const TopicState$json = {
 final $typed_data.Uint8List topicStateDescriptor = $convert.base64Decode(
     'CgpUb3BpY1N0YXRlEhsKF1RPUElDX1NUQVRFX1VOU1BFQ0lGSUVEEAASGgoWVE9QSUNfU1RBVE'
     'VfREVWRUxPUElORxABEhYKElRPUElDX1NUQVRFX1NUUk9ORxACEhUKEVRPUElDX1NUQVRFX1NI'
-    'QUtZEAMSFgoSVE9QSUNfU1RBVEVfRkFESU5HEAQSGQoVVE9QSUNfU1RBVEVfSU5fUkVWSUVXEA'
-    'U=');
+    'QUtZEAMSFgoSVE9QSUNfU1RBVEVfRkFESU5HEAQiBAgFEAU=');
 
 @$core.Deprecated('Use nudgeKindDescriptor instead')
 const NudgeKind$json = {
@@ -145,6 +146,22 @@ final $typed_data.Uint8List refresherStatusDescriptor = $convert.base64Decode(
     'GFJFRlJFU0hFUl9TVEFUVVNfU05PT1pFRBADEh4KGlJFRlJFU0hFUl9TVEFUVVNfRElTTUlTU0'
     'VEEAQSHAoYUkVGUkVTSEVSX1NUQVRVU19PRkZFUkVEEAU=');
 
+@$core.Deprecated('Use toolDescriptor instead')
+const Tool$json = {
+  '1': 'Tool',
+  '2': [
+    {'1': 'TOOL_UNSPECIFIED', '2': 0},
+    {'1': 'TOOL_PEN', '2': 1},
+    {'1': 'TOOL_PENCIL', '2': 2},
+    {'1': 'TOOL_HIGHLIGHTER', '2': 3},
+  ],
+};
+
+/// Descriptor for `Tool`. Decode as a `google.protobuf.EnumDescriptorProto`.
+final $typed_data.Uint8List toolDescriptor = $convert.base64Decode(
+    'CgRUb29sEhQKEFRPT0xfVU5TUEVDSUZJRUQQABIMCghUT09MX1BFThABEg8KC1RPT0xfUEVOQ0'
+    'lMEAISFAoQVE9PTF9ISUdITElHSFRFUhAD');
+
 @$core.Deprecated('Use eventDescriptor instead')
 const Event$json = {
   '1': 'Event',
@@ -175,6 +192,15 @@ const Event$json = {
       '10': 'context'
     },
     {'1': 'topic_ids', '3': 5, '4': 3, '5': 9, '10': 'topicIds'},
+    {
+      '1': 'utc_offset_minutes',
+      '3': 6,
+      '4': 1,
+      '5': 17,
+      '9': 1,
+      '10': 'utcOffsetMinutes',
+      '17': true
+    },
     {
       '1': 'answer',
       '3': 10,
@@ -286,6 +312,7 @@ const Event$json = {
   ],
   '8': [
     {'1': 'what'},
+    {'1': '_utc_offset_minutes'},
   ],
 };
 
@@ -294,21 +321,22 @@ final $typed_data.Uint8List eventDescriptor = $convert.base64Decode(
     'CgVFdmVudBIZCghldmVudF9pZBgBIAEoCVIHZXZlbnRJZBIqCgJhdBgCIAEoCzIaLmdvb2dsZS'
     '5wcm90b2J1Zi5UaW1lc3RhbXBSAmF0EjIKBnNvdXJjZRgDIAEoCzIaLmxlYXJuaW5nX3N0dWRp'
     'by52MS5Tb3VyY2VSBnNvdXJjZRI1Cgdjb250ZXh0GAQgASgLMhsubGVhcm5pbmdfc3R1ZGlvLn'
-    'YxLkNvbnRleHRSB2NvbnRleHQSGwoJdG9waWNfaWRzGAUgAygJUgh0b3BpY0lkcxI0CgZhbnN3'
-    'ZXIYCiABKAsyGi5sZWFybmluZ19zdHVkaW8udjEuQW5zd2VySABSBmFuc3dlchI6CghxdWVzdG'
-    'lvbhgLIAEoCzIcLmxlYXJuaW5nX3N0dWRpby52MS5RdWVzdGlvbkgAUghxdWVzdGlvbhJACgpw'
-    'cmVkaWN0aW9uGAwgASgLMh4ubGVhcm5pbmdfc3R1ZGlvLnYxLlByZWRpY3Rpb25IAFIKcHJlZG'
-    'ljdGlvbhJDCgtleHBsYW5hdGlvbhgNIAEoCzIfLmxlYXJuaW5nX3N0dWRpby52MS5FeHBsYW5h'
-    'dGlvbkgAUgtleHBsYW5hdGlvbhIyCgRoZWxwGA4gASgLMhwubGVhcm5pbmdfc3R1ZGlvLnYxLk'
-    'hlbHBVc2VkSABSBGhlbHASOgoIZXhlcmNpc2UYDyABKAsyHC5sZWFybmluZ19zdHVkaW8udjEu'
-    'RXhlcmNpc2VIAFIIZXhlcmNpc2USOgoIZGVjbGFyZWQYECABKAsyHC5sZWFybmluZ19zdHVkaW'
-    '8udjEuRGVjbGFyZWRIAFIIZGVjbGFyZWQSQAoKY29ycmVjdGlvbhgRIAEoCzIeLmxlYXJuaW5n'
-    'X3N0dWRpby52MS5Db3JyZWN0aW9uSABSCmNvcnJlY3Rpb24SMQoFbnVkZ2UYEiABKAsyGS5sZW'
-    'FybmluZ19zdHVkaW8udjEuTnVkZ2VIAFIFbnVkZ2USPQoJcmVmcmVzaGVyGBMgASgLMh0ubGVh'
-    'cm5pbmdfc3R1ZGlvLnYxLlJlZnJlc2hlckgAUglyZWZyZXNoZXISOwoJcGFnZV9lZGl0GBQgAS'
-    'gLMhwubGVhcm5pbmdfc3R1ZGlvLnYxLlBhZ2VFZGl0SABSCHBhZ2VFZGl0Ej4KCm5vdGVfdGFr'
-    'ZW4YFSABKAsyHS5sZWFybmluZ19zdHVkaW8udjEuTm90ZVRha2VuSABSCW5vdGVUYWtlbkIGCg'
-    'R3aGF0');
+    'YxLkNvbnRleHRSB2NvbnRleHQSGwoJdG9waWNfaWRzGAUgAygJUgh0b3BpY0lkcxIxChJ1dGNf'
+    'b2Zmc2V0X21pbnV0ZXMYBiABKBFIAVIQdXRjT2Zmc2V0TWludXRlc4gBARI0CgZhbnN3ZXIYCi'
+    'ABKAsyGi5sZWFybmluZ19zdHVkaW8udjEuQW5zd2VySABSBmFuc3dlchI6CghxdWVzdGlvbhgL'
+    'IAEoCzIcLmxlYXJuaW5nX3N0dWRpby52MS5RdWVzdGlvbkgAUghxdWVzdGlvbhJACgpwcmVkaW'
+    'N0aW9uGAwgASgLMh4ubGVhcm5pbmdfc3R1ZGlvLnYxLlByZWRpY3Rpb25IAFIKcHJlZGljdGlv'
+    'bhJDCgtleHBsYW5hdGlvbhgNIAEoCzIfLmxlYXJuaW5nX3N0dWRpby52MS5FeHBsYW5hdGlvbk'
+    'gAUgtleHBsYW5hdGlvbhIyCgRoZWxwGA4gASgLMhwubGVhcm5pbmdfc3R1ZGlvLnYxLkhlbHBV'
+    'c2VkSABSBGhlbHASOgoIZXhlcmNpc2UYDyABKAsyHC5sZWFybmluZ19zdHVkaW8udjEuRXhlcm'
+    'Npc2VIAFIIZXhlcmNpc2USOgoIZGVjbGFyZWQYECABKAsyHC5sZWFybmluZ19zdHVkaW8udjEu'
+    'RGVjbGFyZWRIAFIIZGVjbGFyZWQSQAoKY29ycmVjdGlvbhgRIAEoCzIeLmxlYXJuaW5nX3N0dW'
+    'Rpby52MS5Db3JyZWN0aW9uSABSCmNvcnJlY3Rpb24SMQoFbnVkZ2UYEiABKAsyGS5sZWFybmlu'
+    'Z19zdHVkaW8udjEuTnVkZ2VIAFIFbnVkZ2USPQoJcmVmcmVzaGVyGBMgASgLMh0ubGVhcm5pbm'
+    'dfc3R1ZGlvLnYxLlJlZnJlc2hlckgAUglyZWZyZXNoZXISOwoJcGFnZV9lZGl0GBQgASgLMhwu'
+    'bGVhcm5pbmdfc3R1ZGlvLnYxLlBhZ2VFZGl0SABSCHBhZ2VFZGl0Ej4KCm5vdGVfdGFrZW4YFS'
+    'ABKAsyHS5sZWFybmluZ19zdHVkaW8udjEuTm90ZVRha2VuSABSCW5vdGVUYWtlbkIGCgR3aGF0'
+    'QhUKE191dGNfb2Zmc2V0X21pbnV0ZXM=');
 
 @$core.Deprecated('Use answerDescriptor instead')
 const Answer$json = {
@@ -819,13 +847,14 @@ const Area$json = {
     {'1': 'y', '3': 2, '4': 1, '5': 1, '10': 'y'},
     {'1': 'width', '3': 3, '4': 1, '5': 1, '10': 'width'},
     {'1': 'height', '3': 4, '4': 1, '5': 1, '10': 'height'},
+    {'1': 'page', '3': 5, '4': 1, '5': 5, '10': 'page'},
   ],
 };
 
 /// Descriptor for `Area`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List areaDescriptor = $convert.base64Decode(
     'CgRBcmVhEgwKAXgYASABKAFSAXgSDAoBeRgCIAEoAVIBeRIUCgV3aWR0aBgDIAEoAVIFd2lkdG'
-    'gSFgoGaGVpZ2h0GAQgASgBUgZoZWlnaHQ=');
+    'gSFgoGaGVpZ2h0GAQgASgBUgZoZWlnaHQSEgoEcGFnZRgFIAEoBVIEcGFnZQ==');
 
 @$core.Deprecated('Use inkDescriptor instead')
 const Ink$json = {
@@ -853,16 +882,25 @@ final $typed_data.Uint8List inkDescriptor = $convert.base64Decode(
 const Stroke$json = {
   '1': 'Stroke',
   '2': [
-    {'1': 'color', '3': 1, '4': 1, '5': 13, '10': 'color'},
+    {'1': 'color', '3': 1, '4': 1, '5': 7, '10': 'color'},
     {'1': 'width', '3': 2, '4': 1, '5': 1, '10': 'width'},
     {'1': 'xy', '3': 3, '4': 3, '5': 17, '10': 'xy'},
     {'1': 'pressure', '3': 4, '4': 3, '5': 13, '10': 'pressure'},
     {'1': 'millis', '3': 5, '4': 3, '5': 13, '10': 'millis'},
+    {
+      '1': 'tool',
+      '3': 6,
+      '4': 1,
+      '5': 14,
+      '6': '.learning_studio.v1.Tool',
+      '10': 'tool'
+    },
   ],
 };
 
 /// Descriptor for `Stroke`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List strokeDescriptor = $convert.base64Decode(
-    'CgZTdHJva2USFAoFY29sb3IYASABKA1SBWNvbG9yEhQKBXdpZHRoGAIgASgBUgV3aWR0aBIOCg'
+    'CgZTdHJva2USFAoFY29sb3IYASABKAdSBWNvbG9yEhQKBXdpZHRoGAIgASgBUgV3aWR0aBIOCg'
     'J4eRgDIAMoEVICeHkSGgoIcHJlc3N1cmUYBCADKA1SCHByZXNzdXJlEhYKBm1pbGxpcxgFIAMo'
-    'DVIGbWlsbGlz');
+    'DVIGbWlsbGlzEiwKBHRvb2wYBiABKA4yGC5sZWFybmluZ19zdHVkaW8udjEuVG9vbFIEdG9vbA'
+    '==');

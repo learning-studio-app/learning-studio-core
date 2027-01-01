@@ -59,6 +59,12 @@ fn prepare(event: &Event, erasures: &Erasures) -> Result<Option<Prepared>> {
     if event.what.is_none() {
         return refused("the event does not say what happened");
     }
+    if event
+        .utc_offset_minutes
+        .is_some_and(|m| m.unsigned_abs() > 14 * 60)
+    {
+        return refused("the event's UTC offset is out of range");
+    }
     let mut event = event.clone();
     if !erasures.strip(&mut event) {
         return Ok(None);

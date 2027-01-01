@@ -379,3 +379,27 @@ fn blocks_name_what_they_are() {
         ]
     );
 }
+
+#[test]
+fn a_teacher_sentence_is_short_plain_and_cites_something() {
+    let mut log = Log::new();
+    let mut page = Page::parse(PAGE);
+    let longest = "é".repeat(pages::MAX_SENTENCE_LENGTH);
+    let e1 = vec!["e1".to_string()];
+    for bad in [
+        format!("{longest}é"),
+        "x".repeat(10_000),
+        "# Heading".into(),
+        "text <!-- comment -->".into(),
+        "text[^9]".into(),
+        "one\ntwo".into(),
+    ] {
+        assert!(page.edit("Links", "", &bad, &e1, &log.0).is_err(), "{bad}");
+    }
+    for empty in [vec![String::new()], vec!["e1".into(), " ".into()]] {
+        assert!(page.edit("Links", "", "Short.", &empty, &log.0).is_err());
+    }
+    assert_eq!(page.text(), PAGE);
+    log.edit(&mut page, "Links", "", &longest).unwrap();
+    assert_eq!(log.teacher(&page), [longest]);
+}
