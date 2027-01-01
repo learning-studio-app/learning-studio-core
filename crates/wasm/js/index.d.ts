@@ -82,6 +82,40 @@ export interface Proposal {
   reasons: ReasonJson[];
 }
 
+/** One topic on the "what your teacher knows" screen. */
+export interface TopicSummary {
+  topicId: string;
+  name: string;
+  areaId: string;
+  state: BeliefJson['state'];
+  /** The state as the teacher is told it. */
+  words: string;
+  /** Such as "20 Nov, 42 days ago". */
+  lastUsed: string | null;
+  returning: Returning['verdict'] | null;
+  weak: boolean;
+  reasons: ReasonJson[];
+}
+
+export interface RefresherItem {
+  refresherId: string;
+  topicId: string;
+  topic: string;
+  minutes: number;
+  reason: RefresherReasonJson;
+  due: Millis | null;
+  lastUsed: string | null;
+}
+
+/** The waiting refreshers, each group with the least remembered first. */
+export interface RefresherList {
+  /** On topics the next lesson builds on. */
+  beforeNext: RefresherItem[];
+  /** Lost, never settled or weak. */
+  worthAnotherLook: RefresherItem[];
+  rest: RefresherItem[];
+}
+
 export interface ContextRequest {
   lesson: ContextJson;
   /** The topics of this step, or of the whole lesson when it is being closed. */
@@ -198,6 +232,9 @@ export interface Core {
   readEvents(range?: { from?: Millis; to?: Millis }): Records<EventJson>;
 
   beliefs(now: Millis): Beliefs;
+  /** Every topic with evidence, by area and name. */
+  overview(now: Millis, utcOffsetMinutes?: number): TopicSummary[];
+  refresherList(nextLessonTopics: string[], now: Millis, utcOffsetMinutes?: number): RefresherList;
   expectedRecall(topicId: string, now: Millis): number | null;
   returning(topicId: string, now: Millis): Returning | null;
   proposeRefreshers(nextLessonTopics: string[], now: Millis): Proposal[];

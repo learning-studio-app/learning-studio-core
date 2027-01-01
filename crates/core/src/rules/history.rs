@@ -107,6 +107,18 @@ impl<'a> Track<'a> {
             .count()
     }
 
+    pub fn answered(&self) -> Option<String> {
+        let all = self.answers.len();
+        let right = self.ids(|s| s.correct).len();
+        let own = self.unaided_rights();
+        let help = match own {
+            _ if own == right => String::new(),
+            0 => ", all after help".to_string(),
+            _ => format!(", {own} of them on your own"),
+        };
+        (all > 0).then(|| format!("{right} of {all} answers right{help}"))
+    }
+
     /// Enough unaided right answers since the last miss to call it behind them.
     fn recovered(&self, params: &Params) -> bool {
         let since_wrong = self.answers.iter().rev().take_while(|s| s.correct);
@@ -315,11 +327,14 @@ impl<'a> History<'a> {
         self.tracks.get(topic)?.uses.last().map(|u| u.day)
     }
 
-    /// Right answers and all answers on the topic.
-    pub fn tally(&self, topic: &str) -> (usize, usize) {
-        self.tracks
-            .get(topic)
-            .map_or((0, 0), |t| (t.ids(|s| s.correct).len(), t.answers.len()))
+    /// How many answers on the topic were right, and how many of those without help.
+    pub fn answered(&self, topic: &str) -> Option<String> {
+        self.tracks.get(topic)?.answered()
+    }
+
+    pub fn is_weak(&self, topic: &str, now: Millis) -> bool {
+        let track = self.tracks.get(topic);
+        track.is_some_and(|t| t.weak(&self.params, now).is_some())
     }
 
     /// The known topics, by id.

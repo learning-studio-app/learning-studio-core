@@ -6,7 +6,7 @@ use learning_studio_proto::v1::Anchor;
 
 use crate::Files;
 use crate::erase::Erasures;
-use crate::error::Result;
+use crate::error::{Result, refused};
 use crate::events::Records;
 use crate::topics::{Table, check_id};
 
@@ -48,7 +48,13 @@ pub fn read(files: &dyn Files, source: &str) -> Result<Records<Anchor>> {
 }
 
 pub fn put(files: &mut dyn Files, source: &str, anchor: &Anchor) -> Result<()> {
-    ANCHORS.put(files, &path(source)?, anchor)
+    let path = path(source)?;
+    // Some disks ignore case, so such a pair would be one file.
+    let clash = |other: &String| *other != path && other.to_lowercase() == path.to_lowercase();
+    if files.list(FOLDER)?.iter().any(clash) {
+        return refused(format!("there are anchors for {source:?} in another case"));
+    }
+    ANCHORS.put(files, &path, anchor)
 }
 
 pub fn remove(files: &mut dyn Files, source: &str, anchor_id: &str) -> Result<()> {

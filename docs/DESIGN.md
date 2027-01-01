@@ -98,7 +98,8 @@ one "again". Here we leave the app's `engine.rs`, which weighs mastery by confid
 | What helps | One help kind followed by a right answer on the same topic that day, in two thirds of 3 or more uses |
 | Correction | The learner's "that's not right" on a topic: evidence before it no longer counts for that topic |
 
-Each claim carries `Reason`s with the event ids behind it.
+Each claim carries `Reason`s with the event ids behind it. The count of right answers says how
+many came without help: "3 of 4 answers right, 1 of them on your own".
 
 ### Coming back to a topic
 
@@ -124,8 +125,13 @@ order: prerequisites of the next lesson's topics that are fading or weak; weak a
 settled; fading. One open refresher per topic. An open one is no longer offered or counted once
 the topic has **recovered**: answered right unaided since it was planned, not weak, and strong or
 recall ≥ 0.80. It is proposed again only if the topic turns fading or weak. Dismissed means no new
-proposal for that topic and reason for 30 days. Minutes are 1 to 5. At most one is offered per
-lesson.
+proposal for that topic and reason for 30 days. A lost topic with no refresher waiting stays
+proposed, past its verdict and any window, until it is answered right unaided. Minutes are 1 to 5.
+At most one is offered per lesson.
+
+The learner's list of waiting refreshers has three groups: on topics the next lesson builds on;
+lost, never settled or weak; the rest. Within each, the least remembered comes first. The overview
+of topics uses the same state words, dates and verdicts as the teacher context.
 
 ### Nudges
 
@@ -142,6 +148,12 @@ or more uses with under 20% taken, and at most one nudge is allowed per lesson.
   refused without an existing event id, when `old_text` isn't a teacher sentence as the
   teacher last wrote it, or when it would make a 13th teacher sentence on the page. The new
   sentence is one line of at most 140 characters, without a heading, HTML comment or footnote.
+- A new teacher sentence with a level word of R30.10 is refused (whole words, any case). "Weak"
+  and "strong" pass before a term such as "duality", "convexity", "law" or "scaling". The list
+  is plain English only; other languages are left to the prompt.
+- Ids are letters, digits, `-` and `_`, with single dots inside (`math.chain_rule`), and not a
+  Windows device name. Topic ids have no upper case; notes and anchor files that differ only
+  in case are refused.
 - Each edit returns a `PageEdit` event to append. A teacher sentence that no longer matches
   its last `PageEdit` has been reworded by the learner, so it is the learner's.
 - Merging two versions of a page needs their common ancestor. Sections merge on their own.

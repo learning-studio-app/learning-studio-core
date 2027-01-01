@@ -403,3 +403,41 @@ fn a_teacher_sentence_is_short_plain_and_cites_something() {
     log.edit(&mut page, "Links", "", &longest).unwrap();
     assert_eq!(log.teacher(&page), [longest]);
 }
+
+#[test]
+fn level_words_are_refused_but_maths_terms_pass() {
+    let mut log = Log::new();
+    let mut page = Page::parse(PAGE);
+    let e1 = vec!["e1".to_string()];
+    for bad in [
+        "Weak at rows.",
+        "A STRONG week.",
+        "Now _mastered_.",
+        "Said I’ve met it.",
+        "Marked 'New to me' on 2 Jan.",
+        "Was slow twice.",
+        "Strong, duality aside.x weak",
+    ] {
+        let refused = page.edit("Links", "", bad, &e1, &log.0).unwrap_err();
+        assert!(refused.to_string().contains("level"), "{bad}: {refused}");
+    }
+    for good in [
+        "Proved weak duality on 3 Jan.",
+        "Used strong convexity twice.",
+        "Read the strong law of 2 sums.",
+        "Weakly slower masters: 2 slowly strongest.",
+    ] {
+        log.edit(&mut page, "Links", "", good).unwrap();
+    }
+}
+
+#[test]
+fn dotted_ids_name_pages() {
+    let mut files = MemoryFiles::default();
+    pages::create(&mut files, "math.chain_rule", "Chain rule", "").unwrap();
+    assert!(pages::load(&files, "math.chain_rule").unwrap().is_some());
+    pages::write_index(&mut files).unwrap();
+    assert!(
+        files.0["learner_repo/knowledge/wiki/index.md"].contains("(topics/math.chain_rule.md)")
+    );
+}

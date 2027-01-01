@@ -142,12 +142,23 @@ fn the_latest_topic_line_wins_and_keeps_newer_fields() {
 #[test]
 fn unsafe_ids_are_refused() {
     let mut files = MemoryFiles::default();
-    for bad in ["", "..", "a/b", "a\\b", "a b", "x.md", "c:d"] {
+    for bad in [
+        "", ".", "..", ".a", "a.", "a..b", "a/b", "a\\b", "a b", "c:d", "con", "nul.x", "com1",
+        "lpt9.a", "Math.x", "Ü",
+    ] {
         assert!(topics::put(&mut files, &topic(bad, &[])).is_err(), "{bad}");
         assert!(pages::path(bad).is_err(), "{bad}");
         assert!(erase::topic(&mut files, bad, NOW).is_err(), "{bad}");
     }
-    assert!(pages::path("matrices-2_Ünï").is_ok());
+    for good in [
+        "matrices-2_ünï",
+        "math.chain_rule",
+        "a.con",
+        "console",
+        "com10",
+    ] {
+        assert!(pages::path(good).is_ok(), "{good}");
+    }
     let only_id = Topic {
         topic_id: "rows".into(),
         ..Topic::default()

@@ -50,6 +50,9 @@ export function createCore(files) {
     backlog: () => call('backlog'),
     offerRefresher: (lesson, now) => call('offerRefresher', { lesson, now }),
     allowedNudge: (lesson, kind) => call('allowedNudge', { lesson, kind }),
+    overview: (now, utcOffsetMinutes) => call('overview', { now, utcOffsetMinutes }),
+    refresherList: (nextLessonTopics, now, utcOffsetMinutes) =>
+      call('refresherList', { nextLessonTopics, now, utcOffsetMinutes }),
     // Nothing is shared and nothing extra is asked for unless the caller says so.
     context: ({ share = 'beliefsOnly', nudges = false, pageWriting = false, ...request }) =>
       call('context', { share, nudges, pageWriting, ...request }),

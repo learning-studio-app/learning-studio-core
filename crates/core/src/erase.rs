@@ -9,7 +9,7 @@ use serde_json::{Map, Value};
 
 use crate::error::{Result, refused};
 use crate::time::{Millis, event_time, millis, timestamp};
-use crate::topics::check_id;
+use crate::topics::check_topic_id;
 use crate::{Files, anchors, events, notes, pages, topics};
 
 /// One line per erasure: a topic id or `all`, and the time. Never rewritten.
@@ -267,7 +267,7 @@ fn event_line(
 
 /// The search index follows on its next update; `search::Index::erase_topic` does both.
 pub fn topic(files: &mut dyn Files, id: &str, now: Millis) -> Result<Erased> {
-    check_id(id)?;
+    check_topic_id(id)?;
     if id == pages::ABOUT_ME {
         return refused("about-me is not a topic");
     }

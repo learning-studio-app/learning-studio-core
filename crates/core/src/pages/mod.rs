@@ -13,13 +13,13 @@ pub use merge::merge;
 
 use crate::Files;
 use crate::error::{Result, refused};
-use crate::topics::check_id;
+use crate::topics::check_topic_id;
 
 pub const WIKI: &str = "learner_repo/knowledge/wiki";
 pub const ABOUT_ME: &str = "about-me";
 
 pub fn path(id: &str) -> Result<String> {
-    check_id(id)?;
+    check_topic_id(id)?;
     Ok(if id == ABOUT_ME {
         format!("{WIKI}/{ABOUT_ME}.md")
     } else {
@@ -192,7 +192,7 @@ pub fn write_index(files: &mut dyn Files) -> Result<()> {
         let Some(id) = file
             .strip_prefix(&format!("{folder}/"))
             .and_then(|f| f.strip_suffix(".md"))
-            .filter(|id| check_id(id).is_ok())
+            .filter(|id| check_topic_id(id).is_ok())
         else {
             continue;
         };

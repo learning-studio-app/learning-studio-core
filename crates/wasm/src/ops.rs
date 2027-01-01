@@ -55,6 +55,21 @@ struct NextLesson {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Overview {
+    now: Millis,
+    utc_offset_minutes: Option<i32>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ListRefreshers {
+    next_lesson_topics: Vec<String>,
+    now: Millis,
+    utc_offset_minutes: Option<i32>,
+}
+
+#[derive(Deserialize)]
 struct Lesson {
     lesson: Context,
     now: Millis,
@@ -280,6 +295,20 @@ pub fn call(
         }
 
         "context" => teacher_context(files, args(input)?)?,
+        "overview" => {
+            let a: Overview = args(input)?;
+            let (events, topics) = knowledge(files)?;
+            let history = History::new(&events, &topics, &params);
+            json::value(context::overview(&history, a.now, a.utc_offset_minutes))?
+        }
+        "refresherList" => {
+            let a: ListRefreshers = args(input)?;
+            let (events, topics) = knowledge(files)?;
+            let history = History::new(&events, &topics, &params);
+            let next = &a.next_lesson_topics;
+            let list = context::refresher_list(&history, next, a.now, a.utc_offset_minutes);
+            json::value(list)?
+        }
 
         "readTopics" => {
             let found = topics::read(files)?;

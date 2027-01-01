@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::Serialize;
 
 use super::history::{History, Track};
-use super::returning::{Verdict, verdict};
+use super::returning::{Verdict, lost, verdict};
 use super::{Params, reason, same_lesson};
 use crate::proto::{
     Context, Event, Reason, Refresher, RefresherReason, RefresherStatus, Topic, TopicState,
@@ -107,15 +107,20 @@ impl History<'_> {
             .collect()
     }
 
+    /// What the next lesson's topics build on.
+    pub(crate) fn needed_before(&self, next_lesson_topics: &[String]) -> BTreeSet<&str> {
+        next_lesson_topics
+            .iter()
+            .filter_map(|t| self.topics.get(t.as_str()))
+            .flat_map(|t| &t.prerequisites)
+            .map(String::as_str)
+            .collect()
+    }
+
     pub fn propose_refreshers(&self, next_lesson_topics: &[String], now: Millis) -> Vec<Proposal> {
         let (history, params) = (self, &self.params);
         let backlog = latest(&history.events);
-        let needed: BTreeSet<&str> = next_lesson_topics
-            .iter()
-            .filter_map(|t| history.topics.get(t.as_str()))
-            .flat_map(|t| &t.prerequisites)
-            .map(String::as_str)
-            .collect();
+        let needed = history.needed_before(next_lesson_topics);
 
         let mut found = Vec::new();
         for (&id, track) in &history.tracks {
@@ -127,26 +132,27 @@ impl History<'_> {
             let (state, why) = track.state(params, pace, now);
             let weak = track.weak(params, now);
             let fading = state == TopicState::Fading;
+            let lost = lost(track, pace, params);
             // One that was made good is not asked for again unless the topic slips again.
             let made_good = mine().any(|l| open(l.r));
-            if state == TopicState::Strong || made_good && !fading && weak.is_none() {
+            let settled = state == TopicState::Strong || made_good && !fading && weak.is_none();
+            if settled && lost.is_none() {
                 continue;
             }
             let back = verdict(track, pace, now, params);
             let judged = back.as_ref().map(|b| b.verdict);
             let never_settled = track.never_settled(params);
 
-            let group = if needed.contains(id) && (fading || weak.is_some()) {
+            let group = if needed.contains(id) && (fading || weak.is_some() || lost.is_some()) {
                 0
-            } else if weak.is_some() || never_settled.is_some() || judged == Some(Verdict::Lost) {
+            } else if weak.is_some() || never_settled.is_some() || lost.is_some() {
                 1
             } else if fading || judged == Some(Verdict::Faded) {
                 2
             } else {
                 continue;
             };
-            let (kind, minutes, reasons) = if judged == Some(Verdict::Lost) {
-                let why = back.into_iter().flat_map(|b| b.reasons).collect();
+            let (kind, minutes, reasons) = if let Some(why) = lost {
                 (RefresherReason::Lost, params.minutes_lost, why)
             } else if let Some(ids) = never_settled {
                 let why = reason("rarely recalled after the first day", ids);

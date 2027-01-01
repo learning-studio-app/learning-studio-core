@@ -511,3 +511,50 @@ fn fluency_shown_needs_breadth_and_spaced_recalls() {
     let found = beliefs(&sitting, &named, NOON, &Params::default());
     assert_eq!(found.areas[0].shown, Fluency::Working);
 }
+
+/// Known, then back after a long break and wrong twice over.
+fn lost() -> Vec<Event> {
+    let second = json!({"answer": {"correct": false, "attempt": 2}});
+    let mut events = known();
+    events.push(answer("back", 500, false, "LOW"));
+    events.push(event("retry", NOON + 500 * DAY + 1000, second));
+    events
+}
+
+#[test]
+fn a_lost_topic_is_proposed_until_answered_right_unaided() {
+    let proposed = |events: &[Event], day: i64| {
+        let found = propose_refreshers(events, &[], &[], NOON + day * DAY, &Params::default());
+        found.first().map(|p| p.reason)
+    };
+    let mut events = lost();
+    // Past the verdict, the weak window and a second absence.
+    for day in [501, 520, 540, 900] {
+        assert_eq!(proposed(&events, day), Some(RefresherReason::Lost), "{day}");
+    }
+    let hint = event("h", NOON + 901 * DAY - 1000, json!({"help": {}}));
+    events.extend([hint, answer("aided", 901, true, "LOW")]);
+    assert_eq!(proposed(&events, 960), Some(RefresherReason::Lost));
+    events.push(answer("own", 961, true, "LOW"));
+    assert_ne!(proposed(&events, 962), Some(RefresherReason::Lost));
+}
+
+#[test]
+fn the_count_of_right_answers_says_how_many_were_helped() {
+    let text = |events: &[Event]| {
+        all(events, NOON + 30 * DAY).topics[0].reasons[0]
+            .text
+            .clone()
+    };
+    let hint = |day: i64| {
+        event(
+            &format!("h{day}"),
+            NOON + day * DAY - 1000,
+            json!({"help": {}}),
+        )
+    };
+    let mut events = vec![hint(0), answer("1", 0, true, "LOW")];
+    assert_eq!(text(&events), "1 of 1 answers right, all after help");
+    events.push(answer("2", 1, true, "LOW"));
+    assert_eq!(text(&events), "2 of 2 answers right, 1 of them on your own");
+}

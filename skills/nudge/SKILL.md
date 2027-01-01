@@ -35,12 +35,16 @@ Use the kind the context allows. Each example shows the reason being given.
 
 | Kind | What it does | Example |
 | --- | --- | --- |
-| `default` | Puts the helpful option first, as the main button. The other options stay one tap away. | "L03 builds on Jacobian matrix, which you last used on 20 Nov. Three minutes on it first will make the lesson easier." **Refresh · 3 min** · Continue L03 |
-| `feedback` | Shows what just happened, with the count, as soon as it happens. | "Right. You marked it unsure, and 6 of your last 7 unsure answers in JAX were right. You know more here than you're marking." |
-| `check_certainty` | Expects the slip. Asks for one line of reasoning before the answer is shown, when sure answers here have often been wrong. | "Before I show it: what makes you sure? I'm asking because 3 of your last 5 sure answers in Transformers were wrong." **Just show me** |
-| `what_it_buys` | Turns a choice into what it costs and gives, in the learner's own terms. | "Two checks now take about two minutes. Last time you left this topic for six weeks, getting it back took a full refresher." |
+| `default` | Puts the helpful option first, as the main button. The other options stay one tap away. | "Jacobian matrix comes before this, and you last used it on 20 Nov. Three minutes on it first will make this easier." **Refresh · 3 min** · Continue |
+| `feedback` | Shows what just happened, with the count, as soon as it happens. | "Right. You marked it unsure, and you've been right 6 of 7 times when unsure. You know more here than you're marking." |
+| `check_certainty` | Expects the slip. Asks for one line of reasoning before the answer is shown, when sure answers here have often been wrong. | "Before I show it: what makes you sure? I'm asking because 3 of your 5 sure answers here were wrong." **Just show me** |
+| `what_it_buys` | Turns a choice into what it costs and gives, in the learner's own terms. | "Three minutes on Jacobian matrix now. It was missed again lately, and this step builds on it." |
 | `plan` | Asks when, not whether. | "When will you come back to this? Picking a time now makes it easier to do." **Tomorrow** · **In 3 days** · **Not sure** |
-| `fewer_choices` | When many things wait, names one and says why. The rest stay in the list. | "There's a lot waiting. If you do one thing, do this one, because L03 needs it." |
+| `fewer_choices` | When many things wait, names one and says why. The rest stay in the list. | "4 refreshers are waiting. If you do one thing, do Jacobian matrix, because it was missed again lately." |
+
+Counts in the context cover everything since the start. Never say "your last
+five" or tell what happened after an earlier suggestion or refresher: the
+context does not hold that.
 
 ## Limits
 

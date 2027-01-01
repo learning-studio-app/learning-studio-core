@@ -14,16 +14,37 @@ use crate::events::{self, Records, append_line};
 
 pub const PATH: &str = "learner_repo/knowledge/topics.jsonl";
 
+/// Names Windows keeps for devices, with or without an extension.
+fn is_device(name: &str) -> bool {
+    let name = name.to_ascii_lowercase();
+    let numbered = name
+        .strip_prefix("com")
+        .or_else(|| name.strip_prefix("lpt"));
+    matches!(name.as_str(), "con" | "prn" | "aux" | "nul")
+        || numbered.is_some_and(|n| n.chars().count() == 1 && n.chars().all(char::is_numeric))
+}
+
 /// Refuses an id that is not safe as a file name. Ids are never rewritten.
 pub fn check_id(id: &str) -> Result<()> {
     let plain = |c: char| c.is_alphanumeric() || c == '-' || c == '_';
-    if !id.is_empty() && id.len() <= 128 && id.chars().all(plain) {
+    // An empty part is a leading, trailing or double dot.
+    let parts = |part: &str| !part.is_empty() && part.chars().all(plain);
+    if id.len() <= 128 && id.split('.').all(parts) && !id.split('.').next().is_some_and(is_device) {
         Ok(())
     } else {
         refused(format!(
-            "an id may only have letters, digits, - and _: {id:?}"
+            "an id is letters, digits, - and _, with single dots inside: {id:?}"
         ))
     }
+}
+
+/// A topic id names its page, and some disks ignore case, so it has no upper case.
+pub fn check_topic_id(id: &str) -> Result<()> {
+    check_id(id)?;
+    if id.chars().any(char::is_uppercase) {
+        return refused(format!("a topic id has no upper case: {id:?}"));
+    }
+    Ok(())
 }
 
 /// One kind of record: its id key and every key this version knows, in both JSON spellings.
@@ -153,6 +174,7 @@ pub fn read(files: &dyn Files) -> Result<Records<Topic>> {
 }
 
 pub fn put(files: &mut dyn Files, topic: &Topic) -> Result<()> {
+    check_topic_id(&topic.topic_id)?;
     TOPICS.put(files, PATH, topic)
 }
 

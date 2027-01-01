@@ -214,6 +214,58 @@ fn unused_label(parts: &Parts) -> String {
     number.to_string()
 }
 
+/// The level words of R30.10: fluency labels, status words and judgements. English only.
+const LEVEL_WORDS: &[&str] = &[
+    "new to me",
+    "i've met it",
+    "i use it",
+    "i could teach it",
+    "no observations yet",
+    "developing",
+    "proficient",
+    "mastered",
+    "open gap",
+    "in review",
+    "beginner",
+    "expert",
+    "weak",
+    "strong",
+    "slow",
+    "lazy",
+    "careless",
+];
+
+/// After "weak" or "strong", these make the name of a piece of mathematics or computing.
+const TERMS: &[&str] = &[
+    "consistency",
+    "convergence",
+    "convexity",
+    "derivative",
+    "duality",
+    "induction",
+    "law",
+    "scaling",
+    "typing",
+    "wolfe",
+];
+
+fn level_word(sentence: &str) -> Option<&'static str> {
+    let text = sentence.to_lowercase().replace('’', "'");
+    let words: Vec<&str> = text
+        .split(|c: char| !c.is_alphanumeric() && c != '\'')
+        .map(|w| w.trim_matches('\''))
+        .filter(|w| !w.is_empty())
+        .collect();
+    LEVEL_WORDS.iter().copied().find(|level| {
+        let level_words: Vec<&str> = level.split(' ').collect();
+        words.windows(level_words.len()).enumerate().any(|(at, w)| {
+            let term = matches!(*level, "weak" | "strong")
+                && words.get(at + 1).is_some_and(|next| TERMS.contains(next));
+            w == level_words && !term
+        })
+    })
+}
+
 /// One plain sentence: nothing that would start another block or carry its own footnotes.
 fn check_sentence(new: &str) -> Result<()> {
     let parsed = blocks::blocks(new);
@@ -268,6 +320,11 @@ impl Page {
             return refused("there is nothing to change");
         }
         check_sentence(&new)?;
+        if let Some(word) = level_word(&new) {
+            return refused(format!(
+                "\"{word}\" reads as a level; say what happened, with a date or a count"
+            ));
+        }
         if new.chars().count() > MAX_SENTENCE_LENGTH {
             return refused(format!(
                 "keep the sentence to {MAX_SENTENCE_LENGTH} characters"

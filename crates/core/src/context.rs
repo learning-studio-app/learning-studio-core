@@ -9,11 +9,11 @@ use crate::error::Result;
 use crate::events::date;
 use crate::pages::{self, Kind, Page};
 use crate::proto::{
-    Confidence, Context, Event, Fluency, NudgeKind, Reason, RefresherReason, TopicState,
+    Belief, Confidence, Context, Event, Fluency, NudgeKind, Reason, RefresherReason, TopicState,
     event::What,
 };
 use crate::rules::{AreaBelief, Beliefs, History, Verdict, WhatHelps};
-use crate::time::{DAY, Millis, local_day};
+use crate::time::{DAY, Millis, local_day, millis};
 use crate::{Files, anchors, notes};
 
 /// What the model in use may be given.
@@ -78,6 +78,43 @@ pub struct TopicBrief {
     /// Said when the topic has come back after a long time.
     pub returning: Option<&'static str>,
     pub reasons: Vec<Reason>,
+}
+
+/// One topic on the "what your teacher knows" screen.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct TopicSummary {
+    pub topic_id: String,
+    pub name: String,
+    pub area_id: String,
+    pub state: TopicState,
+    /// The state as the teacher is told it.
+    pub words: &'static str,
+    pub last_used: Option<String>,
+    pub returning: Option<Verdict>,
+    pub weak: bool,
+    pub reasons: Vec<Reason>,
+}
+
+/// A refresher that still waits.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct RefresherItem {
+    pub refresher_id: String,
+    pub topic_id: String,
+    pub topic: String,
+    pub minutes: i32,
+    pub reason: RefresherReason,
+    pub due: Option<Millis>,
+    pub last_used: Option<String>,
+}
+
+/// The waiting refreshers, each group with the least remembered first.
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+pub struct RefresherList {
+    /// On topics the next lesson builds on.
+    pub before_next: Vec<RefresherItem>,
+    /// Lost, never settled or weak.
+    pub worth_another_look: Vec<RefresherItem>,
+    pub rest: Vec<RefresherItem>,
 }
 
 /// A page or note, as sent: escaped and possibly cut.
@@ -345,6 +382,17 @@ struct Today {
 }
 
 impl Today {
+    fn new(history: &History, now: Millis, utc_offset_minutes: Option<i32>) -> Today {
+        let offset = utc_offset_minutes.or_else(|| history.utc_offset_minutes());
+        Today {
+            day: local_day(now, offset),
+        }
+    }
+
+    fn last_used(self, history: &History, topic: &str) -> Option<String> {
+        history.last_used(topic).map(|day| self.since(day))
+    }
+
     /// A local day such as "20 Nov", with the year only when it is not this one.
     fn date(self, day: i64) -> String {
         const MONTHS: [&str; 12] = [
@@ -488,12 +536,11 @@ fn nudge(
     let mut candidates = Vec::new();
     let refresh = offered.map(|r| {
         let mut why = format!("{} before this: {}", r.topic, r.why);
-        let (right, of) = history.tally(&r.topic_id);
-        if of > 0 {
-            why.push_str(&format!("; {right} of {of} answers right"));
+        if let Some(answered) = history.answered(&r.topic_id) {
+            why.push_str(&format!("; {answered}"));
         }
-        if let Some(day) = history.last_used(&r.topic_id) {
-            why.push_str(&format!("; last used {}", today.since(day)));
+        if let Some(when) = today.last_used(history, &r.topic_id) {
+            why.push_str(&format!("; last used {when}"));
         }
         why
     });
@@ -658,6 +705,109 @@ fn add_shared(
     Ok(())
 }
 
+/// A topic's name comes from `topics.jsonl` only; a page's title would be page text.
+fn names<'a>(history: &'a History) -> BTreeMap<&'a str, String> {
+    history
+        .topics()
+        .filter(|t| !t.name.is_empty())
+        .map(|t| (t.topic_id.as_str(), t.name.clone()))
+        .collect()
+}
+
+fn name(names: &BTreeMap<&str, String>, id: &str) -> String {
+    let known = names.get(id).cloned();
+    known.unwrap_or_else(|| "an unnamed topic".to_string())
+}
+
+/// The verdict on a topic that has been answered and is still known.
+fn returned(history: &History, belief: Option<&Belief>, now: Millis) -> Option<Verdict> {
+    let belief = belief?;
+    let id = belief.topic_id.as_str();
+    (belief.fading.is_some() && history.topic(id).is_some())
+        .then(|| history.returning(id, now))
+        .flatten()
+        .map(|r| r.verdict)
+}
+
+/// Every topic with evidence, by area and name. Needs no model.
+pub fn overview(
+    history: &History,
+    now: Millis,
+    utc_offset_minutes: Option<i32>,
+) -> Vec<TopicSummary> {
+    let (names, today) = (names(history), Today::new(history, now, utc_offset_minutes));
+    let mut found: Vec<TopicSummary> = history
+        .beliefs(now)
+        .topics
+        .into_iter()
+        .filter_map(|belief| {
+            let id = belief.topic_id.as_str();
+            let last_used = today.last_used(history, id);
+            // A corrected topic has no use left, but says that it was corrected.
+            if last_used.is_none() && belief.reasons.is_empty() {
+                return None;
+            }
+            let weak = history.is_weak(id, now);
+            Some(TopicSummary {
+                name: name(&names, id),
+                area_id: history.area_of(id).to_string(),
+                state: belief.state(),
+                words: state_words(belief.state()),
+                last_used,
+                returning: returned(history, Some(&belief), now),
+                weak,
+                topic_id: belief.topic_id,
+                reasons: belief.reasons,
+            })
+        })
+        .collect();
+    found.sort_by(|a, b| {
+        (&a.area_id, &a.name, &a.topic_id).cmp(&(&b.area_id, &b.name, &b.topic_id))
+    });
+    found
+}
+
+pub fn refresher_list(
+    history: &History,
+    next_lesson_topics: &[String],
+    now: Millis,
+    utc_offset_minutes: Option<i32>,
+) -> RefresherList {
+    let (names, today) = (names(history), Today::new(history, now, utc_offset_minutes));
+    let needed = history.needed_before(next_lesson_topics);
+    let mut waiting = history.waiting_refreshers(now);
+    let recall = |id: &str| history.expected_recall(id, now).unwrap_or_default();
+    waiting.sort_by(|a, b| {
+        recall(&a.topic_id)
+            .total_cmp(&recall(&b.topic_id))
+            .then_with(|| a.refresher_id.cmp(&b.refresher_id))
+    });
+
+    let mut list = RefresherList::default();
+    for r in waiting {
+        let group = if needed.contains(r.topic_id.as_str()) {
+            &mut list.before_next
+        } else {
+            match r.reason() {
+                RefresherReason::Lost | RefresherReason::NeverSettled | RefresherReason::Weak => {
+                    &mut list.worth_another_look
+                }
+                RefresherReason::Faded | RefresherReason::Unspecified => &mut list.rest,
+            }
+        };
+        group.push(RefresherItem {
+            refresher_id: r.refresher_id.clone(),
+            topic_id: r.topic_id.clone(),
+            topic: name(&names, &r.topic_id),
+            minutes: r.minutes.clamp(1, 5),
+            reason: r.reason(),
+            due: r.due.as_ref().and_then(millis),
+            last_used: today.last_used(history, &r.topic_id),
+        });
+    }
+    list
+}
+
 /// `history` is of the whole log. Files are read only when pages and notes may be shared.
 pub fn build(files: &dyn Files, history: &History, request: &Request) -> Result<LearnerContext> {
     let mut wanted: Vec<(&str, bool)> = Vec::new();
@@ -674,12 +824,7 @@ pub fn build(files: &dyn Files, history: &History, request: &Request) -> Result<
         }
     }
 
-    // A topic's name comes from `topics.jsonl` only; a page's title would be page text.
-    let names: BTreeMap<&str, String> = history
-        .topics()
-        .filter(|t| !t.name.is_empty())
-        .map(|t| (t.topic_id.as_str(), t.name.clone()))
-        .collect();
+    let names = names(history);
 
     let Beliefs {
         topics: beliefs,
@@ -687,28 +832,17 @@ pub fn build(files: &dyn Files, history: &History, request: &Request) -> Result<
         helps,
         ..
     } = history.beliefs_where(request.now, |id| wanted.iter().any(|(w, _)| *w == id));
-    let offset = request
-        .utc_offset_minutes
-        .or_else(|| history.utc_offset_minutes());
-    let today = Today {
-        day: local_day(request.now, offset),
-    };
+    let today = Today::new(history, request.now, request.utc_offset_minutes);
     let mut briefs = Vec::new();
     for &(id, prerequisite) in &wanted {
         let belief = beliefs.iter().find(|b| b.topic_id == id);
-        let returning = belief
-            .filter(|b| b.fading.is_some() && history.topic(id).is_some())
-            .and_then(|_| history.returning(id, request.now))
-            .map(|r| verdict_words(r.verdict));
+        let returning = returned(history, belief, request.now).map(verdict_words);
         briefs.push(TopicBrief {
             topic_id: id.to_string(),
-            name: names
-                .get(id)
-                .cloned()
-                .unwrap_or_else(|| "an unnamed topic".to_string()),
+            name: name(&names, id),
             prerequisite,
             state: state_words(belief.map_or(TopicState::Unspecified, |b| b.state())),
-            last_used: history.last_used(id).map(|day| today.since(day)),
+            last_used: today.last_used(history, id),
             returning,
             reasons: belief.map_or_else(Vec::new, |b| b.reasons.clone()),
         });

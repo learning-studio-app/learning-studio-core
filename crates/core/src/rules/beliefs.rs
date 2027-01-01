@@ -149,9 +149,7 @@ fn topic_belief(
     let pace = history.pace_of(id);
     let (state, why) = track.state(params, pace, now);
     let mut reasons = Vec::new();
-    if !track.answers.is_empty() {
-        let right = track.ids(|s| s.correct).len();
-        let text = format!("{right} of {} answers right", track.answers.len());
+    if let Some(text) = track.answered() {
         reasons.push(reason(&text, track.ids(|_| true)));
     }
     reasons.extend(why);

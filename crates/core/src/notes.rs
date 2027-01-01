@@ -39,7 +39,9 @@ pub fn create(
     let (year, month, day) = date(local(now, utc_offset_minutes));
     let id = format!("{year:04}-{month:02}-{day:02}-{slug}");
     let path = format!("{FOLDER}/{year:04}/{id}.md");
-    if files.read(&path)?.is_some() {
+    // Some disks ignore case, so such a pair would be one file.
+    let taken = |note: &Note| note.id.to_lowercase() == id.to_lowercase();
+    if list(files)?.iter().any(taken) {
         return refused(format!("there is already a note {id}"));
     }
     let mut page = Page::parse(format!("---\nid: {id}\n---\n"));

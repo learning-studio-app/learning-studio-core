@@ -144,3 +144,22 @@ fn highlights_spanning_pages_are_kept() {
     );
     assert_eq!(find(&spanning, "", "v1"), Place::Areas);
 }
+
+#[test]
+fn dots_work_and_a_second_name_differing_in_case_is_refused() {
+    let mut files = MemoryFiles::default();
+    let note = notes::create(&mut files, "math.svd.md", &[], "x", NOW, None).unwrap();
+    assert_eq!(note.id, "2027-01-05-math.svd.md");
+    assert!(notes::read(&files, &note.id).unwrap().is_some());
+    assert!(notes::create(&mut files, "Math.SVD.md", &[], "y", NOW, None).is_err());
+
+    let anchor = Anchor {
+        anchor_id: "h".into(),
+        quote: "q".into(),
+        ..Anchor::default()
+    };
+    anchors::put(&mut files, "2307.03172", &anchor).unwrap();
+    anchors::put(&mut files, "Paper.v2", &anchor).unwrap();
+    anchors::put(&mut files, "Paper.v2", &anchor).unwrap();
+    assert!(anchors::put(&mut files, "paper.v2", &anchor).is_err());
+}

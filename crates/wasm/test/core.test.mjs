@@ -225,6 +225,34 @@ test('the context shares pages and notes only when told to', () => {
   assert.throws(() => core.context({ ...request, share: 'all' }), { code: 'refused' });
 });
 
+test('the overview and the refresher list read what is known', () => {
+  const core = onDisk();
+  core.putTopic({ topicId: 'rows', name: 'Rows', areaId: 'algebra' });
+  core.putTopic({ topicId: 'jacobian', name: 'Jacobian', areaId: 'calculus', prerequisites: ['rows'] });
+  core.appendEvent(answer('e1', '2027-01-01T10:00:00Z', false));
+  core.appendEvent({
+    eventId: 'r1',
+    at: '2027-01-01T11:00:00Z',
+    topicIds: ['rows'],
+    refresher: { refresherId: 'f', topicId: 'rows', minutes: 3, status: 'REFRESHER_STATUS_PLANNED' },
+  });
+  const now = ms('2027-01-03T10:00:00Z');
+
+  const [rows, ...others] = core.overview(now);
+  assert.equal(others.length, 0);
+  assert.deepEqual(
+    [rows.name, rows.areaId, rows.state, rows.words, rows.lastUsed, rows.weak, rows.returning],
+    ['Rows', 'algebra', 'TOPIC_STATE_SHAKY', 'still settling', '1 Jan, 2 days ago', false, null],
+  );
+  assert.equal(rows.reasons[0].text, '0 of 1 answers right');
+
+  const list = core.refresherList(['jacobian'], now);
+  assert.deepEqual([list.beforeNext.length, list.worthAnotherLook.length, list.rest.length], [1, 0, 0]);
+  const [item] = list.beforeNext;
+  assert.deepEqual([item.refresherId, item.topic, item.minutes, item.due], ['f', 'Rows', 3, null]);
+  assert.equal(core.refresherList([], now).rest.length, 1);
+});
+
 test('nodeFiles stays inside its folder', () => {
   const base = scratch();
   const root = join(base, 'learner');
