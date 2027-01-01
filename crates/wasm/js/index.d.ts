@@ -177,8 +177,12 @@ export interface Teach {
   };
   opening(args: Moment): { lines: Line[]; refresher: RefresherItem | null; fluency: Line | null };
   fluencyReply(args: Moment & { level: FluencyJson }): 'F2' | 'F3' | null;
-  /** Ask when the step opens. The topics are the step's. */
-  step(args: Moment & { stepTopics: string[] }): {
+  /**
+   * Ask when the step opens. The topics are the step's. `hasCheck`: the step has a check not
+   * yet answered; without it no check is offered first. When `beforeThis` is shown, append a
+   * `told` with line id `BeforeThis`, the topic, and the step in the context.
+   */
+  step(args: Moment & { stepTopics: string[]; hasCheck?: boolean }): {
     line: Line | null;
     depth: FluencyJson;
     checkFirst: boolean;
@@ -187,8 +191,13 @@ export interface Teach {
     beforeThis: string | null;
   };
   beforeReveal(args: Moment & { topics: string[]; confidence: 'CONFIDENCE_LOW' | 'CONFIDENCE_MEDIUM' | 'CONFIDENCE_HIGH' }): Line | null;
-  /** After the answer's event is appended. */
-  afterAnswer(args: Moment & { answerEventId: string; triedFirst?: boolean }): {
+  /**
+   * After the answer's event is appended. `moreChecks`: others of the same run follow, so there
+   * is no verdict yet. `askAgain` asks for another check, never the same one.
+   */
+  afterAnswer(
+    args: Moment & { answerEventId: string; triedFirst?: boolean; moreChecks?: boolean },
+  ): {
     line: Line | null;
     foldExplanation: boolean;
     dropOneMoreCheck: boolean;
@@ -344,6 +353,8 @@ export interface Core {
   readTopics(): Records<TopicJson>;
   putTopic(topic: TopicJson): void;
   removeTopic(id: string): void;
+  /** The course's title for the subject, else one from its first topic; never the id. */
+  subjectName(areaId: string, title?: string): string;
 
   loadPage(id: string): Page | null;
   createPage(id: string, name: string, area?: string): Page;

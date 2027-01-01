@@ -201,6 +201,7 @@
     "now": 1798884180000,
     "nudges": true,
     "paused": true,
+    "hasCheck": true,
     "stepTopics": [
      "ad.hessian"
     ]

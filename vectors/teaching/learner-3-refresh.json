@@ -828,6 +828,7 @@
     "now": 1802513580000,
     "nudges": true,
     "paused": false,
+    "hasCheck": true,
     "stepTopics": [
      "nn.new"
     ]

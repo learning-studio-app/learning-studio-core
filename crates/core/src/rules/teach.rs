@@ -12,10 +12,10 @@ use serde_json::Value;
 
 use super::beliefs::{AreaBelief, unaided};
 use super::history::{History, Step, Track};
-use super::returning::Verdict;
+use super::returning::{Returning, Verdict};
 use crate::context::{self, RefresherItem, Today};
 use crate::proto::{Confidence, Context, Fluency, NudgeKind, TopicState, event::What};
-use crate::time::Millis;
+use crate::time::{Millis, local_day};
 use crate::{Error, Result};
 
 /// When the question is asked, and of which lesson.
@@ -34,6 +34,10 @@ pub struct Moment {
     /// Everything here is empty while paused.
     pub paused: bool,
 }
+
+/// The `Told` line id a host records when it shows "Before this:", with the topic in
+/// `topic_ids` and the step in the context.
+pub const BEFORE_THIS: &str = "BeforeThis";
 
 /// The lines of the app's UX spec, §8.9.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -137,11 +141,11 @@ pub struct TodayPlan {
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Opening {
-    /// At most two of O2, O1 and O3, in this order.
+    /// At most one: the refresher's (O1, or W1 for a weak topic), else O2, else O3.
     pub lines: Vec<Line>,
     /// What O1 offers.
     pub refresher: Option<RefresherItem>,
-    /// F1, asked after the lines.
+    /// F1, when there is no other line; else it waits for a later lesson.
     pub fluency: Option<Line>,
 }
 
@@ -173,7 +177,7 @@ pub struct AnswerNote {
     pub drop_one_more_check: bool,
     /// Show the topic's bridge: a returned topic was missed, or had faded.
     pub show_bridge: bool,
-    /// Ask the same check once more, after the bridge.
+    /// Ask one more check after the bridge: another one, never the same again.
     pub ask_again: bool,
 }
 
@@ -222,6 +226,31 @@ impl<'h, 'a> Seen<'h, 'a> {
     fn subject(&self, topics: &[String]) -> Option<&AreaBelief> {
         let mut ids = topics.iter().map(|t| self.history.area_of(t));
         ids.find(|a| !a.is_empty()).and_then(|a| self.area(a))
+    }
+
+    /// The subjects of the topics, in their order.
+    fn subjects(&self, topics: &[String]) -> Vec<&AreaBelief> {
+        let mut found: Vec<&AreaBelief> = Vec::new();
+        for topic in topics {
+            if let Some(area) = self.area(self.history.area_of(topic))
+                && !found.iter().any(|a| a.area_id == area.area_id)
+            {
+                found.push(area);
+            }
+        }
+        found
+    }
+
+    /// Whether "Before this:" for the topic was shown on another step of this lesson.
+    fn bridged_elsewhere(&self, topic: &str) -> bool {
+        self.history.events().any(|(_, e)| {
+            matches!(&e.what, Some(What::Told(t)) if t.line_id == BEFORE_THIS)
+                && e.topic_ids.iter().any(|t| t == topic)
+                && super::same_lesson(e.context.as_ref(), &self.moment.lesson)
+                && e.context
+                    .as_ref()
+                    .is_some_and(|c| c.step_id != self.moment.lesson.step_id)
+        })
     }
 
     fn track(&self, topic: &str) -> Option<&Track<'a>> {
@@ -340,9 +369,21 @@ impl<'h, 'a> Seen<'h, 'a> {
         }
         let list =
             context::refresher_list(self.history, &m.lesson_topics, m.now, m.utc_offset_minutes);
+        let offset = m
+            .utc_offset_minutes
+            .or_else(|| self.history.utc_offset_minutes());
+        // By day: a host may have planned it a moment after it read the clock.
+        let due = |r: &RefresherItem| {
+            let due = r.due.map(|at| local_day(at, offset));
+            due.is_none_or(|day| day <= self.today.day)
+        };
+        // A topic used today has only its weakness to speak of.
+        let something_to_say = |r: &RefresherItem| {
+            self.days_since(&r.topic_id) != Some(0) || self.weak_line(&r.topic_id).is_some()
+        };
         list.before_next
             .into_iter()
-            .find(|r| r.due.is_none_or(|due| due <= m.now))
+            .find(|r| due(r) && something_to_say(r))
     }
 
     fn about_refresher(&self, id: LineId, r: &RefresherItem) -> Line {
@@ -352,6 +393,15 @@ impl<'h, 'a> Seen<'h, 'a> {
             minutes: Some(r.minutes),
             ..Line::topic(id, &r.topic_id)
         }
+    }
+
+    /// The line that goes with a refresher offer: a weak topic has its own.
+    fn offer(&self, id: LineId, r: &RefresherItem) -> Line {
+        let weak = self.weak_line(&r.topic_id).map(|line| Line {
+            minutes: Some(r.minutes),
+            ..line
+        });
+        weak.unwrap_or_else(|| self.about_refresher(id, r))
     }
 
     fn weak_line(&self, topic: &str) -> Option<Line> {
@@ -370,9 +420,10 @@ impl<'h, 'a> Seen<'h, 'a> {
         })
     }
 
-    /// V1–V4. "Time" is how long the topic was left before the answers of that day.
-    fn verdict_line(&self, topic: &str, verdict: Verdict) -> Option<Line> {
-        let id = match verdict {
+    /// V1–V4. "Time" is how long the topic was left before the answers of that day. "Faded"
+    /// says it came back, so one miss alone doesn't say it.
+    fn verdict_line(&self, topic: &str, found: &Returning) -> Option<Line> {
+        let id = match found.verdict {
             Verdict::CheckFirst => return None,
             Verdict::StillThere => LineId::V1,
             Verdict::Faded => LineId::V2,
@@ -381,6 +432,14 @@ impl<'h, 'a> Seen<'h, 'a> {
         };
         let answers = &self.track(topic)?.answers;
         let last = answers.last()?.day;
+        let now = answers.iter().filter(|s| s.day == last);
+        let came_back = now.filter(|s| s.correct && !s.repeat).any(|s| {
+            let mut ids = found.reasons.iter().flat_map(|r| &r.event_ids);
+            ids.any(|id| id == s.id)
+        });
+        if id == LineId::V2 && !came_back {
+            return None;
+        }
         let before = answers.iter().rev().find(|s| s.day < last);
         let lost = id == LineId::V3;
         Some(Line {
@@ -442,7 +501,7 @@ pub fn today(history: &History, moment: &Moment, also_waiting: usize) -> TodayPl
             ..seen.about_refresher(LineId::NOne, r)
         }
     } else {
-        seen.about_refresher(LineId::A2, r)
+        seen.offer(LineId::A2, r)
     });
     plan.refresher = refresher;
     plan
@@ -454,18 +513,18 @@ pub fn opening(history: &History, moment: &Moment) -> Opening {
         return Opening::default();
     }
     let seen = Seen::new(history, moment);
-    let mut found = Opening::default();
-    let caught = moment
-        .lesson_topics
-        .iter()
-        .find(|t| seen.mix_ups.contains(*t));
-    if let Some(topic) = caught {
-        found.lines.push(Line::topic(LineId::O2, topic));
-    }
-    if let Some(r) = seen.refresher() {
-        found.lines.push(seen.about_refresher(LineId::O1, &r));
-        found.refresher = Some(r);
-    }
+    let mut found = Opening {
+        refresher: seen.refresher(),
+        ..Opening::default()
+    };
+    let caught = || {
+        let mut topics = moment.lesson_topics.iter();
+        let topic = topics.find(|t| seen.mix_ups.contains(*t))?;
+        Some(Line::topic(LineId::O2, topic))
+    };
+    let offered = found.refresher.as_ref();
+    let line = offered.map(|r| seen.offer(LineId::O1, r)).or_else(caught);
+    found.lines.extend(line);
 
     // The lesson's subjects, the one with the most of its topics first.
     let mut count: BTreeMap<&str, usize> = BTreeMap::new();
@@ -479,7 +538,7 @@ pub fn opening(history: &History, moment: &Moment) -> Opening {
     if let Some(&(area, _)) = subjects.first()
         && seen.depth(area) >= Fluency::Working
         && !seen.keeps_explaining(area)
-        && found.lines.len() < 2
+        && found.lines.is_empty()
     {
         found.lines.push(Line::area(LineId::O3, area));
     }
@@ -492,11 +551,18 @@ pub fn opening(history: &History, moment: &Moment) -> Opening {
         })
         .collect();
     let next = subjects.iter().find(|(area, _)| !asked.contains(area));
+    let next = next.filter(|_| found.lines.is_empty());
     found.fluency = next.map(|(area, _)| Line::area(LineId::F1, area));
     found
 }
 
-pub fn step(history: &History, moment: &Moment, step_topics: &[String]) -> StepPlan {
+/// `has_check`: the step has a check the learner has not answered, to offer first.
+pub fn step(
+    history: &History,
+    moment: &Moment,
+    step_topics: &[String],
+    has_check: bool,
+) -> StepPlan {
     if moment.paused {
         return StepPlan::default();
     }
@@ -507,7 +573,8 @@ pub fn step(history: &History, moment: &Moment, step_topics: &[String]) -> StepP
         ..StepPlan::default()
     };
     let experienced = |topic: &String| seen.depth(history.area_of(topic)) >= Fluency::Working;
-    plan.check_first = !step_topics.is_empty()
+    plan.check_first = has_check
+        && !step_topics.is_empty()
         && step_topics.iter().all(|t| match seen.state(t) {
             _ if seen.keeps_explaining(history.area_of(t)) => false,
             TopicState::Strong => true,
@@ -550,7 +617,7 @@ pub fn step(history: &History, moment: &Moment, step_topics: &[String]) -> StepP
     if plan.depth < Fluency::Working {
         plan.before_this = below
             .iter()
-            .filter(|t| plan.return_check.as_deref() != Some(**t))
+            .filter(|t| plan.return_check.as_deref() != Some(**t) && !seen.bridged_elsewhere(t))
             .find(|t| {
                 matches!(
                     seen.state(t),
@@ -570,8 +637,9 @@ pub fn step(history: &History, moment: &Moment, step_topics: &[String]) -> StepP
         let topic = plan.one_more_check.as_deref()?;
         Some(Line::topic(LineId::S3, topic))
     };
-    plan.line = area
-        .and_then(|a| seen.mismatch(a))
+    let mut subjects = seen.subjects(step_topics).into_iter();
+    plan.line = subjects
+        .find_map(|a| seen.mismatch(&a.area_id))
         .or(came_back)
         .or_else(offer)
         .or_else(one_more);
@@ -589,7 +657,8 @@ pub fn before_reveal(
         return None;
     }
     let seen = Seen::new(history, moment);
-    let area = seen.subject(topics).filter(|a| a.overconfident)?;
+    let mut subjects = seen.subjects(topics).into_iter();
+    let area = subjects.find(|a| a.overconfident)?;
     seen.may_nudge(NudgeKind::CheckCertainty).then(|| Line {
         count: Some(area.calibration.sure_wrong.into()),
         of: Some(area.calibration.sure.into()),
@@ -598,17 +667,19 @@ pub fn before_reveal(
 }
 
 /// What to add to the result of the answer just recorded. `tried_first` says the learner
-/// took the check before the explanation.
+/// took the check before the explanation; `more_checks` that others of the same run follow,
+/// so there is no verdict yet.
 pub fn after_answer(
     history: &History,
     moment: &Moment,
     answer_event_id: &str,
     tried_first: bool,
+    more_checks: bool,
 ) -> AnswerNote {
     let found = history
         .events()
         .find(|(_, e)| e.event_id == answer_event_id);
-    let Some((_, event)) = found.filter(|_| !moment.paused) else {
+    let Some((at, event)) = found.filter(|_| !moment.paused) else {
         return AnswerNote::default();
     };
     let Some(What::Answer(answer)) = &event.what else {
@@ -616,38 +687,41 @@ pub fn after_answer(
     };
     let seen = Seen::new(history, moment);
     let (right, confidence) = (answer.correct, answer.confidence());
-    let area = seen.subject(&event.topic_ids);
+    let areas = seen.subjects(&event.topic_ids);
     let usually_right = right && confidence == Confidence::Low;
-    let tried_first = tried_first && !area.is_some_and(|a| seen.keeps_explaining(&a.area_id));
+    let tried_first = tried_first && !areas.iter().any(|a| seen.keeps_explaining(&a.area_id));
     let mut note = AnswerNote {
         fold_explanation: tried_first && right,
-        drop_one_more_check: usually_right && area.is_some_and(|a| a.underconfident),
+        drop_one_more_check: usually_right && areas.iter().any(|a| a.underconfident),
         ..AnswerNote::default()
     };
 
-    // A verdict is said when this answer is what decided it.
+    // A verdict is said when the answers of this day are what decided it.
+    let day = local_day(at, event.utc_offset_minutes);
     let mut verdict = None;
     for topic in &event.topic_ids {
         let Some(found) = history.returning(topic, moment.now) else {
             continue;
         };
+        let Some(track) = seen.track(topic) else {
+            continue;
+        };
+        let today: Vec<&Step> = track.answers.iter().filter(|s| s.day == day).collect();
         let decided = found.reasons.iter().any(|r| {
             let mut ids = r.event_ids.iter();
-            ids.any(|id| id == answer_event_id)
+            ids.any(|id| today.iter().any(|s| s.id == id))
         });
         if !decided {
             continue;
         }
-        let said = match found.verdict {
-            Verdict::StillThere | Verdict::Faded => right,
-            Verdict::Lost => !right,
-            Verdict::NeverSettled => true,
-            Verdict::CheckFirst => false,
-        };
-        note.show_bridge |= !right && matches!(found.verdict, Verdict::Faded | Verdict::Lost);
+        if !right && matches!(found.verdict, Verdict::Faded | Verdict::Lost) {
+            note.show_bridge = true;
+            let asked = today.iter().filter(|s| !s.repeat).count();
+            note.ask_again = !more_checks && asked == 1;
+        }
         let lines = [LineId::V1, LineId::V2, LineId::V3, LineId::V4];
-        if said && !seen.told(&lines, true, Some(topic)) {
-            verdict = verdict.or_else(|| seen.verdict_line(topic, found.verdict));
+        if !more_checks && !seen.told(&lines, true, Some(topic)) {
+            verdict = verdict.or_else(|| seen.verdict_line(topic, &found));
         }
     }
 
@@ -663,23 +737,25 @@ pub fn after_answer(
             ..Line::area(id, &area.area_id)
         })
     };
-    let sure_wrong = area
+    let sure_wrong = areas
+        .iter()
         .filter(|a| !right && confidence == Confidence::High && a.overconfident)
-        .and_then(|a| counted(LineId::C2, a));
-    let unsure_right = area
-        .filter(|_| note.drop_one_more_check)
-        .and_then(|a| counted(LineId::C3, a));
+        .find_map(|a| counted(LineId::C2, a));
+    let unsure_right = areas
+        .iter()
+        .filter(|a| note.drop_one_more_check && a.underconfident)
+        .find_map(|a| counted(LineId::C3, a));
     let folded = || {
         let id = event.topic_ids.first()?;
         note.fold_explanation.then(|| Line::topic(LineId::S2, id))
     };
-    note.line = area
-        .and_then(|a| seen.mismatch(&a.area_id))
+    note.line = areas
+        .iter()
+        .find_map(|a| seen.mismatch(&a.area_id))
         .or(verdict)
         .or(sure_wrong)
         .or(unsure_right)
         .or_else(folded);
-    note.ask_again = note.show_bridge && answer.attempt <= 1;
     // The line for a faded topic goes with the short version.
     note.show_bridge |= note.line.as_ref().is_some_and(|l| l.id == LineId::V2);
     note
@@ -705,8 +781,9 @@ pub fn closing(history: &History, moment: &Moment, topic: &str) -> Option<Line> 
         return None;
     }
     let seen = Seen::new(history, moment);
-    seen.verdict(topic)
-        .and_then(|v| seen.verdict_line(topic, v))
+    history
+        .returning(topic, moment.now)
+        .and_then(|found| seen.verdict_line(topic, &found))
         .or_else(|| seen.weak_line(topic))
 }
 
@@ -750,6 +827,8 @@ struct Args {
     also_waiting: usize,
     level: Fluency,
     checks: Vec<String>,
+    has_check: bool,
+    more_checks: bool,
 }
 
 /// One question by name with its arguments as JSON, as the vectors and the WebAssembly
@@ -762,10 +841,11 @@ pub fn ask(history: &History, question: &str, args: Value) -> Result<Value> {
         "today" => serde_json::to_value(today(history, m, a.also_waiting)),
         "opening" => serde_json::to_value(opening(history, m)),
         "fluencyReply" => serde_json::to_value(fluency_reply(a.level)),
-        "step" => serde_json::to_value(step(history, m, &a.step_topics)),
+        "step" => serde_json::to_value(step(history, m, &a.step_topics, a.has_check)),
         "beforeReveal" => serde_json::to_value(before_reveal(history, m, &a.topics, a.confidence)),
         "afterAnswer" => {
-            let note = after_answer(history, m, &a.answer_event_id, a.tried_first);
+            let (id, tried, more) = (&a.answer_event_id, a.tried_first, a.more_checks);
+            let note = after_answer(history, m, id, tried, more);
             serde_json::to_value(note)
         }
         "closing" => serde_json::to_value(closing(history, m, &a.topic_id)),

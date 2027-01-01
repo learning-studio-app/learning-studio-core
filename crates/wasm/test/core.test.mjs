@@ -309,6 +309,20 @@ test('a mix-up is written on the page, and an erased page stays gone', () => {
   assert.equal(core.mergePages('', old, old, 'rows'), null);
 });
 
+test('subjects are named, and erasing takes belief lines from conversations', () => {
+  const files = nodeFiles(scratch());
+  const core = createCore(files);
+  core.putTopic({ topicId: 'rows', name: 'Rows', areaId: 'tfm' });
+  assert.equal(core.subjectName('tfm'), 'Rows and related topics');
+  assert.equal(core.subjectName('tfm', 'Transformers'), 'Transformers');
+
+  const path = 'learner_repo/conversations/c/L1.jsonl';
+  const line = (kind) => `${JSON.stringify({ msg_id: kind, ts: '2027-01-01T00:00:00Z', kind })}\n`;
+  files.write(path, line('ask') + line('belief'));
+  core.eraseAll(ms('2027-01-02T00:00:00Z'));
+  assert.equal(files.read(path), line('ask'));
+});
+
 test('nodeFiles stays inside its folder', () => {
   const base = scratch();
   const root = join(base, 'learner');

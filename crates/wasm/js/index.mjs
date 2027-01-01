@@ -110,6 +110,7 @@ export function createCore(files) {
       call('context', { share, nudges, pageWriting, ...request }),
 
     readTopics: () => call('readTopics'),
+    subjectName: (areaId, title) => call('subjectName', { areaId, title }),
     putTopic: (topic) => void call('putTopic', topic),
     removeTopic: (id) => void call('removeTopic', { id }),
 

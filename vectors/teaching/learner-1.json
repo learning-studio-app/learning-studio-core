@@ -106,6 +106,7 @@
     "now": 1798797840000,
     "nudges": true,
     "paused": false,
+    "hasCheck": true,
     "stepTopics": [
      "ad.chain"
     ]
@@ -485,6 +486,7 @@
     "now": 1798798920000,
     "nudges": true,
     "paused": false,
+    "hasCheck": true,
     "stepTopics": [
      "ad.hessian"
     ]

@@ -29,6 +29,9 @@ pub struct Step<'a> {
     pub correct: bool,
     pub confidence: Confidence,
     pub first_try: bool,
+    /// The same check as one already answered that day, so its answer had been shown.
+    pub repeat: bool,
+    pub check: &'a str,
     pub cued: bool,
     /// A first try, not cued, with no help on the topic earlier that day.
     pub unaided: bool,
@@ -60,11 +63,15 @@ pub struct Track<'a> {
 }
 
 impl<'a> Track<'a> {
-    fn answer(&mut self, params: &Params, (at, day): (Millis, i64), id: &'a str, a: &Answer) {
+    fn answer(&mut self, params: &Params, (at, day): (Millis, i64), id: &'a str, a: &'a Answer) {
         let confidence = a.confidence();
         let first_try = a.attempt <= 1;
+        let check = a.check_id.as_str();
+        let today = self.answers.iter().rev().take_while(|s| s.day >= day);
+        let repeat = !check.is_empty() && today.into_iter().any(|s| s.check == check);
+        let cued = a.cued || repeat;
         let helped = self.uses.iter().rev().take_while(|u| u.day >= day);
-        let unaided = first_try && !a.cued && helped.into_iter().all(|u| u.help.is_none());
+        let unaided = first_try && !cued && helped.into_iter().all(|u| u.help.is_none());
         let last = self.answers.last();
         let spaced = last
             .filter(|l| unaided && day > l.day)
@@ -91,7 +98,9 @@ impl<'a> Track<'a> {
             correct: a.correct,
             confidence,
             first_try,
-            cued: a.cued,
+            repeat,
+            check,
+            cued,
             unaided,
             spaced,
             mastery,

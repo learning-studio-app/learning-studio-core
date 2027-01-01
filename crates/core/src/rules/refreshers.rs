@@ -11,7 +11,7 @@ use crate::proto::{
     Context, Event, Reason, Refresher, RefresherReason, RefresherStatus, Topic, TopicState,
     event::What,
 };
-use crate::time::{Millis, days_between, millis};
+use crate::time::{Millis, days_between, local_day, millis};
 
 /// A refresher the core suggests. The host gives it an id and appends the event.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -186,6 +186,29 @@ impl History<'_> {
             });
             if dismissed {
                 continue;
+            }
+            let mut reasons = reasons;
+            if let Some(first) = reasons.first_mut() {
+                let last_wrong = track.answers.last().is_some_and(|s| !s.correct);
+                let came_back = judged == Some(Verdict::Faded);
+                let what = match kind {
+                    RefresherReason::Faded if !came_back => {
+                        last_wrong.then(|| "the last answer was wrong".to_string())
+                    }
+                    _ => Some(first.text.clone()),
+                };
+                let today = local_day(now, history.utc_offset_minutes());
+                let away = history.last_used(id).map_or(0, |day| today - day);
+                let since = match away {
+                    ..1 => None,
+                    1 => Some("last used 1 day ago".to_string()),
+                    days => Some(format!("last used {days} days ago")),
+                };
+                let next = needed
+                    .contains(id)
+                    .then(|| "the next lesson builds on it".to_string());
+                let parts = [next, what, since, track.answered()];
+                first.text = parts.into_iter().flatten().collect::<Vec<_>>().join("; ");
             }
             let proposal = Proposal {
                 topic_id: id.to_string(),

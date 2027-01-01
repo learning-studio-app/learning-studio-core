@@ -145,9 +145,21 @@ fn judge(
             || after[..position]
                 .iter()
                 .any(|u| u.help.is_some() || u.answer.is_some());
+        // The other checks asked that day; the same one again says nothing.
+        let mut others = after[position + 1..]
+            .iter()
+            .take_while(|u| u.day == first.day)
+            .filter_map(|u| u.answer.map(|a| &track.answers[a]))
+            .filter(|s| !s.repeat);
         if first.correct && !helped {
             let ids = vec![strong.id, first.id];
-            return say(Verdict::StillThere, "right at once after a break", ids);
+            return match others.find(|s| !s.correct) {
+                Some(miss) => {
+                    let ids = vec![strong.id, first.id, miss.id];
+                    say(Verdict::Faded, "missed one of the checks", ids)
+                }
+                None => say(Verdict::StillThere, "right at once after a break", ids),
+            };
         }
         if recovered {
             return None;
@@ -156,23 +168,13 @@ fn judge(
             let ids = vec![strong.id, first.id];
             return say(Verdict::Faded, "came back with a little help", ids);
         }
-        // The next answer that day which is either right, or wrong despite help or retry.
-        let mut helped = false;
-        for used in after[position + 1..]
-            .iter()
-            .take_while(|u| u.day == first.day)
-        {
-            helped |= used.help.is_some();
-            let Some(step) = used.answer.map(|a| &track.answers[a]) else {
-                continue;
-            };
+        if let Some(step) = others.next() {
             let ids = vec![strong.id, first.id, step.id];
-            if step.correct {
-                return say(Verdict::Faded, "wrong at first, then right again", ids);
-            }
-            if helped || !step.first_try {
-                return say(Verdict::Lost, "wrong again after help or a retry", ids);
-            }
+            return if step.correct {
+                say(Verdict::Faded, "wrong at first, then right again", ids)
+            } else {
+                say(Verdict::Lost, "wrong again on another check", ids)
+            };
         }
         // One miss with no second go is not enough to call it lost.
         let ids = vec![strong.id, first.id];

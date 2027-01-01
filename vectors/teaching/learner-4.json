@@ -147,6 +147,7 @@
     "now": 1798797660000,
     "nudges": true,
     "paused": false,
+    "hasCheck": true,
     "stepTopics": [
      "x.a"
     ]
@@ -206,6 +207,7 @@
     "now": 1798797840000,
     "nudges": true,
     "paused": false,
+    "hasCheck": true,
     "stepTopics": [
      "y.a"
     ]
@@ -265,6 +267,7 @@
     "now": 1798798020000,
     "nudges": true,
     "paused": false,
+    "hasCheck": true,
     "stepTopics": [
      "y.b"
     ]
@@ -324,6 +327,7 @@
     "now": 1798884060000,
     "nudges": true,
     "paused": false,
+    "hasCheck": true,
     "stepTopics": [
      "x.a"
     ]
@@ -383,6 +387,7 @@
     "now": 1798884240000,
     "nudges": true,
     "paused": false,
+    "hasCheck": true,
     "stepTopics": [
      "y.c"
     ]
@@ -442,6 +447,7 @@
     "now": 1798884420000,
     "nudges": true,
     "paused": false,
+    "hasCheck": true,
     "stepTopics": [
      "y.d"
     ]
@@ -501,6 +507,7 @@
     "now": 1798884600000,
     "nudges": true,
     "paused": false,
+    "hasCheck": true,
     "stepTopics": [
      "z.a"
     ]
@@ -560,6 +567,7 @@
     "now": 1798884780000,
     "nudges": true,
     "paused": false,
+    "hasCheck": true,
     "stepTopics": [
      "z.b"
     ]
@@ -619,6 +627,7 @@
     "now": 1798970460000,
     "nudges": true,
     "paused": false,
+    "hasCheck": true,
     "stepTopics": [
      "x.a"
     ]
@@ -678,6 +687,7 @@
     "now": 1798970640000,
     "nudges": true,
     "paused": false,
+    "hasCheck": true,
     "stepTopics": [
      "x.a"
     ]
@@ -737,6 +747,7 @@
     "now": 1798970820000,
     "nudges": true,
     "paused": false,
+    "hasCheck": true,
     "stepTopics": [
      "z.c"
     ]
@@ -796,6 +807,7 @@
     "now": 1798971000000,
     "nudges": true,
     "paused": false,
+    "hasCheck": true,
     "stepTopics": [
      "z.d"
     ]
@@ -878,6 +890,7 @@
     "now": 1798971240000,
     "nudges": true,
     "paused": false,
+    "hasCheck": true,
     "stepTopics": [
      "x.a"
     ]

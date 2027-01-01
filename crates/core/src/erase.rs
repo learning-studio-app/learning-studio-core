@@ -16,6 +16,8 @@ use crate::{Files, anchors, events, notes, pages, topics};
 /// One line per erasure: a topic id or `all`, and the time. Never rewritten.
 pub const RECORD: &str = "learner_repo/knowledge/erased.jsonl";
 
+const CONVERSATIONS: &str = "learner_repo/conversations";
+
 /// Topic lines and pages written after an erasure carry its time, which tells them from old copies.
 const STAMP: &str = "erasedAt";
 
@@ -24,6 +26,8 @@ const STAMP: &str = "erasedAt";
 pub(crate) struct Erasures {
     all: Option<Millis>,
     topics: BTreeMap<String, Millis>,
+    /// The course concepts of an erased topic, which lines of a conversation name.
+    concepts: BTreeMap<String, HashSet<String>>,
 }
 
 fn time_of(value: Option<&Value>) -> Option<Millis> {
@@ -44,6 +48,10 @@ pub(crate) fn erasures(files: &dyn Files) -> Result<Erasures> {
         } else if let Some(id) = record.get("topicId").and_then(Value::as_str) {
             let latest = found.topics.entry(id.to_string()).or_insert(at);
             *latest = (*latest).max(at);
+            let named = record.get("concepts").and_then(Value::as_array);
+            let named = named.into_iter().flatten().filter_map(Value::as_str);
+            let mine = found.concepts.entry(id.to_string()).or_default();
+            mine.extend(named.map(str::to_string));
         }
     }
     Ok(found)
@@ -57,6 +65,26 @@ impl Erasures {
 
     fn covers(&self, topic: &str, at: Millis) -> bool {
         self.since(topic).is_some_and(|erased| at <= erased)
+    }
+
+    /// A teacher's line in a conversation that states a belief, from before an erasure that
+    /// may cover it. One that names no concept is about a subject, which any topic feeds.
+    fn covers_line(&self, line: &Map<String, Value>) -> bool {
+        if line.get("kind").and_then(Value::as_str) != Some("belief") {
+            return false;
+        }
+        let at = time_of(line.get("ts")).unwrap_or(Millis::MIN);
+        let about = line.get("why_concept_id").and_then(Value::as_str);
+        let mine = |topic: &str| {
+            about.is_none_or(|c| {
+                c == topic || self.concepts.get(topic).is_some_and(|all| all.contains(c))
+            })
+        };
+        self.all.is_some_and(|erased| at <= erased)
+            || self
+                .topics
+                .iter()
+                .any(|(topic, &erased)| at <= erased && mine(topic))
     }
 
     /// Takes erased topics out of the event. False when none of the event may stay.
@@ -285,15 +313,47 @@ fn event_line(
     }
 }
 
+/// Takes the belief lines that an erasure covers out of every conversation. What the
+/// learner wrote and the talk about the lesson stay.
+fn sweep_conversations(files: &mut dyn Files, erased: &mut Erased) -> Result<()> {
+    let erasures = erasures(files)?;
+    for path in files.list(CONVERSATIONS)? {
+        if !path.ends_with(".jsonl") {
+            continue;
+        }
+        let old = files.read(&path)?.unwrap_or_default();
+        let new = filtered(&old, |line| {
+            if erasures.covers_line(&line) {
+                Line::Drop
+            } else {
+                Line::Keep
+            }
+        });
+        replace(files, &path, &old, &new, erased)?;
+    }
+    Ok(())
+}
+
 /// The search index follows on its next update; `search::Index::erase_topic` does both.
 pub fn topic(files: &mut dyn Files, id: &str, now: Millis) -> Result<Erased> {
     check_topic_id(id)?;
     if id == pages::ABOUT_ME {
         return refused("about-me is not a topic");
     }
-    let record = Map::from_iter([("topicId".to_string(), Value::from(id))]);
+    let concepts: Vec<Value> = topics::read(files)?
+        .items
+        .into_iter()
+        .filter(|t| t.topic_id == id)
+        .flat_map(|t| t.concepts)
+        .map(|c| c.concept_id.into())
+        .collect();
+    let mut record = Map::from_iter([("topicId".to_string(), Value::from(id))]);
+    if !concepts.is_empty() {
+        record.insert("concepts".to_string(), concepts.into());
+    }
     note_erasure(files, record, now)?;
     let mut erased = Erased::default();
+    sweep_conversations(files, &mut erased)?;
 
     let mut anchor_ids = HashSet::new();
     for path in files.list(events::FOLDER)? {
@@ -356,6 +416,7 @@ pub fn all(files: &mut dyn Files, now: Millis) -> Result<Erased> {
     let record = Map::from_iter([("all".to_string(), Value::Bool(true))]);
     note_erasure(files, record, now)?;
     let mut erased = Erased::default();
+    sweep_conversations(files, &mut erased)?;
     let mut doomed = files.list(events::FOLDER)?;
     for path in &doomed {
         let text = files.read(path)?.unwrap_or_default();
@@ -394,6 +455,7 @@ pub fn sweep(files: &mut dyn Files) -> Result<Erased> {
         let new = swept_topics(&old, &erasures);
         replace(files, topics::PATH, &old, &new, &mut erased)?;
     }
+    sweep_conversations(files, &mut erased)?;
     let mut swept_page = false;
     for (id, path) in pages::all(files)? {
         let page = Page::parse(files.read(&path)?.unwrap_or_default());

@@ -84,6 +84,10 @@ fn returned(track: &Track, today: Today, line: &Line) -> Option<Said> {
         .iter()
         .filter(|s| s.day == today.day)
         .collect();
+    let how = match line.id {
+        LineId::V2 if answers.first().is_some_and(|s| s.correct) => "right, then one missed",
+        _ => how,
+    };
     let (after, date) = (time_words(line.days?), today.date(today.day));
     (!answers.is_empty()).then(|| Said {
         kind: RETURNED,

@@ -148,7 +148,7 @@ fn asking_to_keep_the_explanations_holds_for_that_lesson() {
     let step = ["la.norm".to_string()];
     let plan = |log: &[Event], moment: &teach::Moment| {
         let history = History::new(log, &topics, &Params::default());
-        teach::step(&history, moment, &step)
+        teach::step(&history, moment, &step, true)
     };
     assert!(plan(&log, &moment).check_first);
 
@@ -164,7 +164,7 @@ fn asking_to_keep_the_explanations_holds_for_that_lesson() {
     let answer = log
         .iter()
         .rfind(|e| matches!(e.what, Some(What::Answer(_))));
-    let note = teach::after_answer(&history, &moment, &answer.unwrap().event_id, true);
+    let note = teach::after_answer(&history, &moment, &answer.unwrap().event_id, true, false);
     assert!(!note.fold_explanation && note.line.is_none());
 
     // The next lesson is not held to it.
@@ -212,7 +212,7 @@ fn a_return_is_written_on_the_page_once_and_replaces_what_was_there() {
     let line = {
         let history = History::new(&log, &topics, &Params::default());
         let id = args["answerEventId"].as_str().unwrap();
-        teach::after_answer(&history, &moment, id, false).line
+        teach::after_answer(&history, &moment, id, false, false).line
     };
     let mut page = Page::parse("---\nid: nn.t1\n---\n\n# t1\n\nMine.\n");
     let said = keep(&mut log, &topics, &moment, line.as_ref(), &mut page);

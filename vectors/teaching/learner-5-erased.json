@@ -64,6 +64,7 @@
     "now": 1798797720000,
     "nudges": true,
     "paused": false,
+    "hasCheck": true,
     "stepTopics": [
      "ad.chain"
     ]

@@ -181,3 +181,16 @@ pub fn put(files: &mut dyn Files, topic: &Topic) -> Result<()> {
 pub fn remove(files: &mut dyn Files, id: &str) -> Result<()> {
     TOPICS.remove(files, PATH, id)
 }
+
+/// A subject's name for a line: the course's title for it, else one made from its first
+/// topic in `topics`, never the raw id.
+pub fn subject_name(topics: &[Topic], area_id: &str, course_title: Option<&str>) -> String {
+    if let Some(title) = course_title.map(str::trim).filter(|t| !t.is_empty()) {
+        return title.to_string();
+    }
+    let mut mine = topics.iter().filter(|t| t.area_id == area_id);
+    match mine.find(|t| !t.name.is_empty()) {
+        Some(first) => format!("{} and related topics", first.name),
+        None => "this subject".to_string(),
+    }
+}

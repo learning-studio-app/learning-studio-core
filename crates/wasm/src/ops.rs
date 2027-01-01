@@ -110,6 +110,13 @@ struct Proposal {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Subject {
+    area_id: String,
+    title: Option<String>,
+}
+
+#[derive(Deserialize)]
 struct Question {
     question: String,
     args: Value,
@@ -366,6 +373,12 @@ pub fn call(
             let line = a.line.as_ref();
             let found = rules::page_changes(&history, &a.moment, &a.topic_id, line, page.as_ref());
             json::value(found)?
+        }
+        "subjectName" => {
+            let a: Subject = args(input)?;
+            let topics = topics::read(files)?.items;
+            let title = a.title.as_deref();
+            json!(topics::subject_name(&topics, &a.area_id, title))
         }
         "teach" => {
             let a: Question = args(input)?;

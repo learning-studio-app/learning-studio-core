@@ -98,6 +98,7 @@
     "now": 1798797840000,
     "nudges": true,
     "paused": false,
+    "hasCheck": true,
     "stepTopics": [
      "la.rank"
     ]
@@ -238,6 +239,7 @@
     "now": 1798798260000,
     "nudges": true,
     "paused": false,
+    "hasCheck": true,
     "stepTopics": [
      "la.basis"
     ]
@@ -437,6 +439,7 @@
     "now": 1798798860000,
     "nudges": true,
     "paused": false,
+    "hasCheck": true,
     "stepTopics": [
      "la.span"
     ]
@@ -600,6 +603,7 @@
     "now": 1798799340000,
     "nudges": true,
     "paused": false,
+    "hasCheck": true,
     "stepTopics": [
      "la.norm"
     ]

@@ -51,7 +51,13 @@ and ink are the learner's and are never erased with them: anchors only lose the 
 
 Deleting is not enough, because a journal converted again, a course loaded again or a union
 merge with an older copy would bring the data back. So each erasure first appends `{"topicId" or "all", "at"}` to `knowledge/erased.jsonl`. It holds no learner text, is
-synced, merges by union, and is never removed. The latest time per topic counts.
+synced, merges by union, and is never removed. The latest time per topic counts. A topic's line
+also lists its course concepts, as `concepts`.
+
+- Erasing also takes the teacher's belief lines (`kind: "belief"`) out of every
+  `conversations/*/*.jsonl`: all of them for "all"; for a topic, those about one of its concepts
+  and those that name no concept, which may rest on it. The learner's messages and the lesson talk
+  stay. `sweep` and the sync merge apply the same to old copies. A model's replies are not judged.
 
 - Events up to that time lose the topic, and are dropped when no topic is left. Page edits and
   refreshers of the topic are dropped even if they name others. Reading applies this and
@@ -239,16 +245,17 @@ scripts in `vectors/teaching/` are the five learners of the app's plan.
 
 The host records what happened, with the lesson in the event's context: `Told` with the line id,
 its subject as `area_id` and its topic in `topic_ids`; `Nudge` once the learner has responded;
-`Declared` (level unspecified for a skip); and every proposed refresher as `Planned`. Only what is
-recorded is "not said again".
+`Declared` (level unspecified for a skip); every proposed refresher as `Planned`; and `Told` with
+line id `BeforeThis`, the topic and the step, when "Before this:" is shown. Only what is recorded
+is "not said again". A message carries at most one of these lines.
 
 | Question | Decides |
 | --- | --- |
-| `today` | The waiting refresher on a topic the next lesson builds on, least remembered first. It leads, with A1, after 21 days away (a `default` nudge); else N-one when 3 or more things wait (`fewer_choices`); else A2 |
-| `opening` | O2 for a recurring mix-up among the lesson's topics, O1 for the refresher, O3 when the main subject's depth is working or more: at most two, in that order. F1 for the subject with most of the lesson's topics that has no `Declared` at all |
-| `step` | Asked as the step opens. Check first (S1) when each topic is strong, or unanswered in a subject at working or more. One more check (S3) when a topic is shaky or a mix-up. A prerequisite that is weak gets W1; one that has returned gets S4 and a quick check; else a fading one gets a quick check. Below working, "before this" is a prerequisite unanswered, shaky or fading |
+| `today` | The waiting refresher on a topic the next lesson builds on, least remembered first. It leads, with A1, after 21 days away (a `default` nudge); else N-one when 3 or more things wait (`fewer_choices`); else A2. A weak topic gets W1 in place of A2 or O1; a topic used today and not weak is not offered |
+| `opening` | One line: O1 for the refresher, else O2 for a recurring mix-up among the lesson's topics, else O3 when the main subject's depth is working or more. Only with none of these, F1 for the subject with most of the lesson's topics that has no `Declared` at all; else it waits for a later lesson |
+| `step` | Asked as the step opens. Check first (S1) when the step has an unanswered check (`hasCheck`) and each topic is strong, or unanswered in a subject at working or more. One more check (S3) when a topic is shaky or a mix-up. A prerequisite that is weak gets W1; one that has returned gets S4 and a quick check; else a fading one gets a quick check. Below working, "before this" is a prerequisite unanswered, shaky or fading, once a lesson (the same step may show it again) |
 | `beforeReveal` | C1: marked sure, in a subject where sure answers have often been wrong (a `check_certainty` nudge) |
-| `afterAnswer` | One line: M1 or M2, else V1–V4 when this answer decided the verdict, else C2, else C3, else S2. Also whether to fold the explanation, drop the one more check, or show the bridge |
+| `afterAnswer` | One line: M1 or M2, else V1–V4 when the day's answers decided the verdict and no more checks of the run follow (`moreChecks`), else C2, else C3, else S2. Also whether to fold the explanation, drop the one more check, or show the bridge |
 | `closing` | A refresher's last line: the verdict, or W1 |
 | `lostMe` | The help most often followed by a right answer (H1) |
 | `recap` | The plan question (a `plan` nudge) |
@@ -261,7 +268,15 @@ Choices where the spec leaves room:
 - M1 is said only when the share of right answers is below what was declared; M2 when shown is
   above it. Once per subject, ever. S1, S3, S4, W1, C2, C3 and V lines are once per lesson.
 - C2 is said only where sure answers have often been wrong. It and C3 need no suggestions on.
-- A wrong first answer to a return check gets no V line yet, only the bridge.
+- A wrong first answer to a return check gets no V line yet, only the bridge, and `askAgain`
+  asks for another check. The same check asked again that day is cued: its answer was shown.
+  Right on every check is "still there", a miss among right ones "faded", two misses "lost".
+- C1, M1, M2, C2 and C3 look at every subject of the answer's topics, first match first.
+- Time away is in the learner's local days, and under a day is not mentioned. A refresher is due
+  from its local day.
+- A subject is named by the course's title, else after its first topic (`subject_name`).
+- A proposed refresher's first reason says what sets it apart: the next lesson builds on it, how
+  it went, days since, answers so far.
 - Only a refresher the next lesson needs is offered on Today and in the opening; the others stay
   in the backlog. Away is counted from the last answer, question, help or exercise.
 - Done lately is the refreshers done in the last 30 days.
@@ -285,7 +300,7 @@ later day, of the days until recall falls to 0.80; none below 8 spaced recalls o
 right answers in a row to lift the recent share.
 
 `check_order` puts a topic's checks never answered first, then longest ago. A first miss on a
-return check asks again once, after the bridge (`ask_again`). Other things waiting, such as due
+return check asks one other check, after the bridge (`ask_again`). Other things waiting, such as due
 reviews, are the host's to count. "Keep explaining" (`Told` with that choice) holds back check
 first, the fold, S1, S2 and O3 for the subject in that lesson.
 
