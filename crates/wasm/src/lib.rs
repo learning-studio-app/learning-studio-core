@@ -4,6 +4,7 @@
 mod files;
 mod json;
 mod ops;
+mod sync;
 
 use learning_studio_core::Error;
 use learning_studio_core::search::Index;
@@ -35,14 +36,16 @@ impl Core {
             .map_err(|e| Error::Refused(format!("bad input: {e}")))
             .and_then(|input| ops::call(&mut self.files, &mut self.search, op, input))
             .map(|output| output.to_string())
-            .map_err(|error| {
-                let code = match error {
-                    Error::Refused(_) => "refused",
-                    Error::Files(_) => "files",
-                    Error::Remote(_) => "remote",
-                };
-                let thrown = serde_json::json!({ "code": code, "message": error.to_string() });
-                JsValue::from_str(&thrown.to_string())
-            })
+            .map_err(|error| thrown(&error))
     }
+}
+
+fn thrown(error: &Error) -> JsValue {
+    let code = match error {
+        Error::Refused(_) => "refused",
+        Error::Files(_) => "files",
+        Error::Remote(_) => "remote",
+    };
+    let thrown = serde_json::json!({ "code": code, "message": error.to_string() });
+    JsValue::from_str(&thrown.to_string())
 }

@@ -396,5 +396,41 @@ export interface Core {
   close(): void;
 }
 
+/** The synced files, by path inside `learner_repo/`. */
+export type Tree = Map<string, Uint8Array>;
+
+export interface Conflict {
+  path: string;
+  /** The trees as given, to read what belongs with the file. */
+  base: Tree;
+  ours: Tree;
+  theirs: Tree;
+}
+
+export interface Merged {
+  tree: Tree;
+  /** Pages and notes where both texts of some passage were kept. */
+  bothKept: string[];
+  /** Theirs of each file the tree does not hold, which the host must keep. */
+  setAside: { path: string; content: Uint8Array }[];
+}
+
+/** Merging for a host that does its own Git. */
+export const sync: {
+  /** Whether a path inside `learner_repo/` may leave the device. Give `merge` only these. */
+  synced(path: string): boolean;
+  /**
+   * The tree two sides agree on, given the one they last shared. `base` is ignored when either
+   * side is empty, so a new or lost side deletes nothing. `resolve` merges the files only the
+   * host understands, such as `state/<course>/learner_state.json`; nothing keeps ours.
+   */
+  merge(
+    base: Tree,
+    ours: Tree,
+    theirs: Tree,
+    resolve?: (conflict: Conflict) => Uint8Array | null | undefined,
+  ): Merged;
+};
+
 export function createCore(files: Files): Core;
 export function nodeFiles(root: string): Files;

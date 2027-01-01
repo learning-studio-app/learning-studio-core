@@ -184,7 +184,8 @@ and questions. Labels and "also called" count. A file is indexed again when its 
 
 The learner's files stay plain files on each device. Sync is a layer on top that keeps the
 device and one place they own the same. The merge is in the core, so the app and the plugin
-merge alike; only the host and the `Remote` differ.
+merge alike; only the host and the `Remote` differ. The plugin keeps its own Git and fetches, so
+the Node package exposes only the merge (`sync.merge`, `sync.synced`).
 
 - **What leaves the device** is decided by path (`sync::synced`): the known kinds of file under
   `learner_repo/` (`knowledge/`, `notes/`, `state/`, `overlays/`, `conversations/` unless

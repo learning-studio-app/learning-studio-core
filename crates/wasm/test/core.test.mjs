@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { createCore, nodeFiles } from '../../../pkg/node/index.mjs';
+import { createCore, nodeFiles, sync } from '../../../pkg/node/index.mjs';
 
 const scratch = () => fs.mkdtempSync(join(tmpdir(), 'learning-studio-'));
 const onDisk = (root = scratch()) => createCore(nodeFiles(root));
@@ -351,4 +351,54 @@ test('nodeFiles writes privately and keeps the bytes', () => {
   // Rewriting text that isn't UTF-8 would damage it, so it isn't read at all.
   fs.writeFileSync(join(root, 'a/latin1.md'), Buffer.from([0x63, 0xe9]));
   assert.throws(() => files.read('a/latin1.md'));
+});
+
+const bytes = (text) => new TextEncoder().encode(text);
+const tree = (files) => new Map(Object.entries(files).map(([p, t]) => [p, bytes(t)]));
+const text = (merged, path) => new TextDecoder().decode(merged.tree.get(path));
+
+test('merge: an erased line stays erased, and nothing is lost to an empty side', () => {
+  const path = 'knowledge/events/2027-01.jsonl';
+  const base = tree({ [path]: 'one\ntwo\n' });
+  const merged = sync.merge(base, tree({ [path]: 'two\n' }), tree({ [path]: 'one\ntwo\nthree\n' }));
+  assert.equal(text(merged, path), 'two\nthree\n');
+  assert.deepEqual([merged.bothKept, merged.setAside], [[], []]);
+  assert.equal(text(sync.merge(base, new Map(), base), path), 'one\ntwo\n');
+  assert.throws(() => sync.merge(base, new Map([[path, 'x']]), base), { code: 'refused' });
+  assert.ok(sync.synced(path));
+  assert.ok(!sync.synced('local/beliefs.json'));
+});
+
+test('merge: two edits of a paragraph and of a picture keep both', () => {
+  const page = 'knowledge/wiki/topics/rows.md';
+  const picture = 'notes/pages/a.png';
+  const side = (words) => tree({ [page]: `${words}\n`, [picture]: words });
+  const merged = sync.merge(side('Before.'), side('Mine.'), side('Theirs.'));
+  assert.match(text(merged, page), /Mine\./);
+  assert.match(text(merged, page), /Theirs\./);
+  assert.deepEqual(merged.bothKept, [page]);
+  const pictures = [...merged.tree.keys()].filter((p) => p.endsWith('.png'));
+  assert.equal(pictures.length, 2);
+  assert.equal(text(merged, picture), 'Mine.');
+  assert.ok(pictures.some((p) => text(merged, p) === 'Theirs.'));
+});
+
+test('merge: the host resolves learner_state.json, or theirs is set aside', () => {
+  const path = 'state/c1/learner_state.json';
+  const side = (value) => tree({ [path]: value });
+  const sides = [side('0'), side('1'), side('2')];
+  const merged = sync.merge(...sides, ({ path: at, base, ours, theirs }) => {
+    const read = (t) => new TextDecoder().decode(t.get(at));
+    return bytes(read(base) + read(ours) + read(theirs));
+  });
+  assert.equal(text(merged, path), '012');
+  assert.deepEqual(merged.setAside, []);
+
+  const kept = sync.merge(...sides);
+  assert.equal(text(kept, path), '1');
+  assert.deepEqual(kept.setAside, [{ path, content: bytes('2') }]);
+  const broken = () => {
+    throw new Error('no journal');
+  };
+  assert.throws(() => sync.merge(...sides, broken), /no journal/);
 });

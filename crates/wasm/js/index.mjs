@@ -3,9 +3,46 @@ import { randomBytes } from 'node:crypto';
 import * as fs from 'node:fs';
 import { dirname, join, sep } from 'node:path';
 
-import { Core, initSync } from './core.js';
+import { Core, initSync, merge, synced } from './core.js';
 
 initSync({ module: fs.readFileSync(new URL('./core_bg.wasm', import.meta.url)) });
+
+// An error the WebAssembly threw, as an `Error` with its code.
+const asError = (thrown) => {
+  if (typeof thrown !== 'string') return thrown;
+  const { code, message } = JSON.parse(thrown);
+  return Object.assign(new Error(message), { code });
+};
+
+/** Merging for a host that does its own Git; it needs no files. */
+export const sync = {
+  synced: (path) => synced(path),
+
+  merge(base, ours, theirs, resolve = () => null) {
+    // What the callback throws is thrown on after the merge, whose answer is then dropped.
+    let failed;
+    const guarded = (conflict) => {
+      try {
+        const answer = resolve(conflict) ?? null;
+        if (answer !== null && !(answer instanceof Uint8Array)) {
+          throw new TypeError('resolve gives a Uint8Array, or nothing to keep ours');
+        }
+        return answer;
+      } catch (error) {
+        failed ??= { error };
+        return null;
+      }
+    };
+    let merged;
+    try {
+      merged = merge(base, ours, theirs, guarded);
+    } catch (thrown) {
+      throw asError(thrown);
+    }
+    if (failed) throw failed.error;
+    return merged;
+  },
+};
 
 /** The core over an object with read, write, append, remove and list. */
 export function createCore(files) {
@@ -30,9 +67,7 @@ export function createCore(files) {
     try {
       output = core.call(op, JSON.stringify(input));
     } catch (thrown) {
-      if (typeof thrown !== 'string') throw thrown;
-      const { code, message } = JSON.parse(thrown);
-      throw Object.assign(new Error(message), { code });
+      throw asError(thrown);
     }
     return JSON.parse(output);
   };

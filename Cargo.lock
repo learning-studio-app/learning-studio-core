@@ -441,6 +441,7 @@ dependencies = [
 name = "learning-studio-wasm"
 version = "0.1.0"
 dependencies = [
+ "js-sys",
  "learning-studio-core",
  "serde",
  "serde_json",
