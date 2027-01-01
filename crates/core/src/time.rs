@@ -2,6 +2,9 @@
 
 use learning_studio_proto::{Timestamp, v1::Event};
 
+use crate::error::{Result, refused};
+use crate::events::date;
+
 pub type Millis = i64;
 pub const DAY: Millis = 86_400_000;
 
@@ -42,4 +45,31 @@ pub fn local(at: Millis, utc_offset_minutes: Option<i32>) -> Millis {
     // No place is further from UTC than 14 hours.
     let minutes = utc_offset_minutes.unwrap_or(0).clamp(-14 * 60, 14 * 60);
     at.saturating_add(i64::from(minutes) * 60_000)
+}
+
+/// Refuses an offset no place has.
+pub fn check_offset(utc_offset_minutes: Option<i32>) -> Result<()> {
+    if utc_offset_minutes.is_some_and(|m| m.unsigned_abs() > 14 * 60) {
+        return refused("the UTC offset is out of range");
+    }
+    Ok(())
+}
+
+/// The full local time with its offset, as stored: `2027-01-05T09:00:00.000-05:00`.
+/// Without an offset it is the UTC time, marked `Z`.
+pub fn rfc3339(at: Millis, utc_offset_minutes: Option<i32>) -> String {
+    let there = local(at, utc_offset_minutes);
+    let (year, month, day) = date(there);
+    let ms = there.rem_euclid(DAY);
+    let (hour, minute) = (ms / 3_600_000, ms / 60_000 % 60);
+    let (second, milli) = (ms / 1000 % 60, ms % 1000);
+    let zone = match utc_offset_minutes {
+        None => "Z".to_string(),
+        Some(offset) => {
+            let sign = if offset < 0 { '-' } else { '+' };
+            let offset = offset.unsigned_abs();
+            format!("{sign}{:02}:{:02}", offset / 60, offset % 60)
+        }
+    };
+    format!("{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}.{milli:03}{zone}")
 }

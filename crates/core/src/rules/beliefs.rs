@@ -12,6 +12,20 @@ use crate::proto::{
 };
 use crate::time::{DAY, Millis, timestamp};
 
+/// What is missing for a shown level. A count of nought is already met.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NextLevel {
+    /// Unspecified when not even the first level shows yet.
+    pub level: Fluency,
+    pub answers: usize,
+    pub topics: usize,
+    /// Right answers on a later day.
+    pub recalls: usize,
+    /// Right answers in a row that would lift the recent share enough.
+    pub right: usize,
+}
+
 /// Goes up whenever the rules or their starting values change, so that beliefs saved by
 /// other rules are calculated again.
 pub const VERSION: u32 = 1;
@@ -41,6 +55,11 @@ pub struct AreaBelief {
     pub pace: f64,
     /// Spaced recalls behind the pace.
     pub recalls: usize,
+    /// How long what is learned here has been lasting: the typical days until a topic needs a
+    /// refresher. None when there is too little to go on.
+    pub lasting_days: Option<i64>,
+    /// What the next shown level still takes; none at the highest.
+    pub next_level: Option<NextLevel>,
     pub reasons: Vec<Reason>,
 }
 
@@ -133,6 +152,10 @@ impl History<'_> {
         }
     }
 
+    pub(super) fn mix_up(&self, topic_id: &str) -> Option<MixUp> {
+        mix_up(topic_id, self.tracks.get(topic_id)?)
+    }
+
     pub fn expected_recall(&self, topic_id: &str, now: Millis) -> Option<f64> {
         let track = self.tracks.get(topic_id)?;
         track.recall(self.pace_of(topic_id), now).map(round4)
@@ -219,6 +242,76 @@ pub(super) fn unaided<'h, 'a>(
     (tries, topics)
 }
 
+/// The median, over the subject's topics that were recalled on a later day, of the days until
+/// recall falls to where a refresher is due.
+fn lasting(history: &History, params: &Params, area: &str) -> Option<i64> {
+    let mut recalls = 0;
+    let mut days: Vec<f64> = Vec::new();
+    for (id, track) in &history.tracks {
+        let spaced = track.answers.iter().filter(|s| s.spaced.is_some()).count();
+        let Some(last) = track.answers.last() else {
+            continue;
+        };
+        if history.area_of(id) == area && spaced > 0 {
+            recalls += spaced;
+            let stability = last.card.stability * history.pace_of(id);
+            days.push(memory::days_until(params.strong_recall, stability));
+        }
+    }
+    if recalls < params.lasting_recalls || days.len() < params.lasting_topics {
+        return None;
+    }
+    days.sort_by(f64::total_cmp);
+    let middle = (days[(days.len() - 1) / 2] + days[days.len() / 2]) / 2.0;
+    Some(middle.round() as i64)
+}
+
+fn next_level(
+    params: &Params,
+    shown: Fluency,
+    tries: &BTreeMap<(Millis, &str), &Step>,
+    topics: usize,
+    recalls: usize,
+) -> Option<NextLevel> {
+    let [some, working, fluent] = params.shown_levels;
+    let (level, share, answers, on, later) = match shown {
+        // No level yet: any is the next, once there are enough answers.
+        Fluency::Unspecified => (Fluency::New, 0.0, params.shown_min, 0, 0),
+        Fluency::New => (Fluency::Some, some, 0, 0, 0),
+        Fluency::Some => (
+            Fluency::Working,
+            working,
+            params.working_answers,
+            params.working_topics,
+            0,
+        ),
+        Fluency::Working => (
+            Fluency::Fluent,
+            fluent,
+            params.fluent_answers,
+            params.fluent_topics,
+            params.fluent_recalls,
+        ),
+        Fluency::Fluent => return None,
+    };
+    // How the latest answers would stand after `more` right ones.
+    let window = params.shown_window;
+    let enough = |more: usize| {
+        let kept = tries.values().rev().take(window.saturating_sub(more));
+        let (of, right) = kept.fold((0, 0), |(of, right), s| {
+            (of + 1, right + usize::from(s.correct))
+        });
+        (right + more.min(window)) as f64 >= share * (of + more.min(window)) as f64
+    };
+    Some(NextLevel {
+        level,
+        answers: answers.saturating_sub(tries.len()),
+        topics: on.saturating_sub(topics),
+        recalls: later.saturating_sub(recalls),
+        right: (0..=window).find(|&more| enough(more)).unwrap_or(window),
+    })
+}
+
 fn areas(history: &History, params: &Params) -> Vec<AreaBelief> {
     let mut declared: BTreeMap<&str, (Fluency, &str)> = BTreeMap::new();
     for (_, event) in &history.events {
@@ -268,15 +361,15 @@ fn areas(history: &History, params: &Params) -> Vec<AreaBelief> {
             if let Some(said) = said {
                 reasons.push(reason("you told us your level", [said]));
             }
+            let recalls = tries
+                .values()
+                .filter(|s| s.spaced.is_some_and(|o| o.correct))
+                .count();
             let mut shown = Fluency::Unspecified;
             if tries.len() >= params.shown_min {
                 let recent: Vec<&&Step> = tries.values().rev().take(params.shown_window).collect();
                 let right = recent.iter().filter(|s| s.correct).count();
                 let rate = right as f64 / recent.len() as f64;
-                let recalls = tries
-                    .values()
-                    .filter(|s| s.spaced.is_some_and(|o| o.correct))
-                    .count();
                 // A high share of right answers shows little on a few questions.
                 let broad = |answers, on| tries.len() >= answers && topics.len() >= on;
                 let [some, working, fluent] = params.shown_levels;
@@ -306,6 +399,8 @@ fn areas(history: &History, params: &Params) -> Vec<AreaBelief> {
                 shown,
                 pace: pace.value,
                 recalls: pace.recalls,
+                lasting_days: lasting(history, params, area),
+                next_level: next_level(params, shown, &tries, topics.len(), recalls),
                 reasons,
             }
         })

@@ -144,7 +144,12 @@ fn documents(path: &str, text: &str, erasures: &Erasures) -> Vec<Doc> {
     } else if path.starts_with(notes::FOLDER) {
         vec![page_doc(Kind::Note, stem, &Page::parse(text))]
     } else {
-        vec![page_doc(Kind::Page, stem, &Page::parse(text))]
+        let page = Page::parse(text);
+        let current = !erasures.stale_page(stem, &page);
+        current
+            .then(|| page_doc(Kind::Page, stem, &page))
+            .into_iter()
+            .collect()
     }
 }
 

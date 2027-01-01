@@ -56,6 +56,13 @@ export declare type Event = Message<"learning_studio.v1.Event"> & {
   utcOffsetMinutes?: number | undefined;
 
   /**
+   * The zone's IANA name, such as America/New_York, when the device knows it.
+   *
+   * @generated from field: string time_zone = 7;
+   */
+  timeZone: string;
+
+  /**
    * @generated from oneof learning_studio.v1.Event.what
    */
   what: {
@@ -198,6 +205,13 @@ export declare type EventJson = {
    * @generated from field: optional sint32 utc_offset_minutes = 6;
    */
   utcOffsetMinutes?: number;
+
+  /**
+   * The zone's IANA name, such as America/New_York, when the device knows it.
+   *
+   * @generated from field: string time_zone = 7;
+   */
+  timeZone?: string;
 
   /**
    * @generated from field: learning_studio.v1.Answer answer = 10;
@@ -748,6 +762,16 @@ export declare type Anchor = Message<"learning_studio.v1.Anchor"> & {
    * @generated from field: repeated string topic_ids = 10;
    */
   topicIds: string[];
+
+  /**
+   * @generated from field: google.protobuf.Timestamp created = 11;
+   */
+  created?: Timestamp | undefined;
+
+  /**
+   * @generated from field: optional sint32 utc_offset_minutes = 12;
+   */
+  utcOffsetMinutes?: number | undefined;
 };
 
 /**
@@ -821,6 +845,16 @@ export declare type AnchorJson = {
    * @generated from field: repeated string topic_ids = 10;
    */
   topicIds?: string[];
+
+  /**
+   * @generated from field: google.protobuf.Timestamp created = 11;
+   */
+  created?: TimestampJson;
+
+  /**
+   * @generated from field: optional sint32 utc_offset_minutes = 12;
+   */
+  utcOffsetMinutes?: number;
 };
 
 /**

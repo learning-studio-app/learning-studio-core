@@ -48,6 +48,7 @@ class Event extends $pb.GeneratedMessage {
     Context? context,
     $core.Iterable<$core.String>? topicIds,
     $core.int? utcOffsetMinutes,
+    $core.String? timeZone,
     Answer? answer,
     Question? question,
     Prediction? prediction,
@@ -69,6 +70,7 @@ class Event extends $pb.GeneratedMessage {
     if (context != null) result.context = context;
     if (topicIds != null) result.topicIds.addAll(topicIds);
     if (utcOffsetMinutes != null) result.utcOffsetMinutes = utcOffsetMinutes;
+    if (timeZone != null) result.timeZone = timeZone;
     if (answer != null) result.answer = answer;
     if (question != null) result.question = question;
     if (prediction != null) result.prediction = prediction;
@@ -126,6 +128,7 @@ class Event extends $pb.GeneratedMessage {
     ..pPS(5, _omitFieldNames ? '' : 'topicIds')
     ..aI(6, _omitFieldNames ? '' : 'utcOffsetMinutes',
         fieldType: $pb.PbFieldType.OS3)
+    ..aOS(7, _omitFieldNames ? '' : 'timeZone')
     ..aOM<Answer>(10, _omitFieldNames ? '' : 'answer',
         subBuilder: Answer.$_createMessage)
     ..aOM<Question>(11, _omitFieldNames ? '' : 'question',
@@ -258,148 +261,158 @@ class Event extends $pb.GeneratedMessage {
   @$pb.TagNumber(6)
   void clearUtcOffsetMinutes() => $_clearField(6);
 
+  /// The zone's IANA name, such as America/New_York, when the device knows it.
+  @$pb.TagNumber(7)
+  $core.String get timeZone => $_getSZ(6);
+  @$pb.TagNumber(7)
+  set timeZone($core.String value) => $_setString(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasTimeZone() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearTimeZone() => $_clearField(7);
+
   @$pb.TagNumber(10)
-  Answer get answer => $_getN(6);
+  Answer get answer => $_getN(7);
   @$pb.TagNumber(10)
   set answer(Answer value) => $_setField(10, value);
   @$pb.TagNumber(10)
-  $core.bool hasAnswer() => $_has(6);
+  $core.bool hasAnswer() => $_has(7);
   @$pb.TagNumber(10)
   void clearAnswer() => $_clearField(10);
   @$pb.TagNumber(10)
-  Answer ensureAnswer() => $_ensure(6);
+  Answer ensureAnswer() => $_ensure(7);
 
   @$pb.TagNumber(11)
-  Question get question => $_getN(7);
+  Question get question => $_getN(8);
   @$pb.TagNumber(11)
   set question(Question value) => $_setField(11, value);
   @$pb.TagNumber(11)
-  $core.bool hasQuestion() => $_has(7);
+  $core.bool hasQuestion() => $_has(8);
   @$pb.TagNumber(11)
   void clearQuestion() => $_clearField(11);
   @$pb.TagNumber(11)
-  Question ensureQuestion() => $_ensure(7);
+  Question ensureQuestion() => $_ensure(8);
 
   @$pb.TagNumber(12)
-  Prediction get prediction => $_getN(8);
+  Prediction get prediction => $_getN(9);
   @$pb.TagNumber(12)
   set prediction(Prediction value) => $_setField(12, value);
   @$pb.TagNumber(12)
-  $core.bool hasPrediction() => $_has(8);
+  $core.bool hasPrediction() => $_has(9);
   @$pb.TagNumber(12)
   void clearPrediction() => $_clearField(12);
   @$pb.TagNumber(12)
-  Prediction ensurePrediction() => $_ensure(8);
+  Prediction ensurePrediction() => $_ensure(9);
 
   @$pb.TagNumber(13)
-  Explanation get explanation => $_getN(9);
+  Explanation get explanation => $_getN(10);
   @$pb.TagNumber(13)
   set explanation(Explanation value) => $_setField(13, value);
   @$pb.TagNumber(13)
-  $core.bool hasExplanation() => $_has(9);
+  $core.bool hasExplanation() => $_has(10);
   @$pb.TagNumber(13)
   void clearExplanation() => $_clearField(13);
   @$pb.TagNumber(13)
-  Explanation ensureExplanation() => $_ensure(9);
+  Explanation ensureExplanation() => $_ensure(10);
 
   @$pb.TagNumber(14)
-  HelpUsed get help => $_getN(10);
+  HelpUsed get help => $_getN(11);
   @$pb.TagNumber(14)
   set help(HelpUsed value) => $_setField(14, value);
   @$pb.TagNumber(14)
-  $core.bool hasHelp() => $_has(10);
+  $core.bool hasHelp() => $_has(11);
   @$pb.TagNumber(14)
   void clearHelp() => $_clearField(14);
   @$pb.TagNumber(14)
-  HelpUsed ensureHelp() => $_ensure(10);
+  HelpUsed ensureHelp() => $_ensure(11);
 
   @$pb.TagNumber(15)
-  Exercise get exercise => $_getN(11);
+  Exercise get exercise => $_getN(12);
   @$pb.TagNumber(15)
   set exercise(Exercise value) => $_setField(15, value);
   @$pb.TagNumber(15)
-  $core.bool hasExercise() => $_has(11);
+  $core.bool hasExercise() => $_has(12);
   @$pb.TagNumber(15)
   void clearExercise() => $_clearField(15);
   @$pb.TagNumber(15)
-  Exercise ensureExercise() => $_ensure(11);
+  Exercise ensureExercise() => $_ensure(12);
 
   @$pb.TagNumber(16)
-  Declared get declared => $_getN(12);
+  Declared get declared => $_getN(13);
   @$pb.TagNumber(16)
   set declared(Declared value) => $_setField(16, value);
   @$pb.TagNumber(16)
-  $core.bool hasDeclared() => $_has(12);
+  $core.bool hasDeclared() => $_has(13);
   @$pb.TagNumber(16)
   void clearDeclared() => $_clearField(16);
   @$pb.TagNumber(16)
-  Declared ensureDeclared() => $_ensure(12);
+  Declared ensureDeclared() => $_ensure(13);
 
   @$pb.TagNumber(17)
-  Correction get correction => $_getN(13);
+  Correction get correction => $_getN(14);
   @$pb.TagNumber(17)
   set correction(Correction value) => $_setField(17, value);
   @$pb.TagNumber(17)
-  $core.bool hasCorrection() => $_has(13);
+  $core.bool hasCorrection() => $_has(14);
   @$pb.TagNumber(17)
   void clearCorrection() => $_clearField(17);
   @$pb.TagNumber(17)
-  Correction ensureCorrection() => $_ensure(13);
+  Correction ensureCorrection() => $_ensure(14);
 
   @$pb.TagNumber(18)
-  Nudge get nudge => $_getN(14);
+  Nudge get nudge => $_getN(15);
   @$pb.TagNumber(18)
   set nudge(Nudge value) => $_setField(18, value);
   @$pb.TagNumber(18)
-  $core.bool hasNudge() => $_has(14);
+  $core.bool hasNudge() => $_has(15);
   @$pb.TagNumber(18)
   void clearNudge() => $_clearField(18);
   @$pb.TagNumber(18)
-  Nudge ensureNudge() => $_ensure(14);
+  Nudge ensureNudge() => $_ensure(15);
 
   @$pb.TagNumber(19)
-  Refresher get refresher => $_getN(15);
+  Refresher get refresher => $_getN(16);
   @$pb.TagNumber(19)
   set refresher(Refresher value) => $_setField(19, value);
   @$pb.TagNumber(19)
-  $core.bool hasRefresher() => $_has(15);
+  $core.bool hasRefresher() => $_has(16);
   @$pb.TagNumber(19)
   void clearRefresher() => $_clearField(19);
   @$pb.TagNumber(19)
-  Refresher ensureRefresher() => $_ensure(15);
+  Refresher ensureRefresher() => $_ensure(16);
 
   @$pb.TagNumber(20)
-  PageEdit get pageEdit => $_getN(16);
+  PageEdit get pageEdit => $_getN(17);
   @$pb.TagNumber(20)
   set pageEdit(PageEdit value) => $_setField(20, value);
   @$pb.TagNumber(20)
-  $core.bool hasPageEdit() => $_has(16);
+  $core.bool hasPageEdit() => $_has(17);
   @$pb.TagNumber(20)
   void clearPageEdit() => $_clearField(20);
   @$pb.TagNumber(20)
-  PageEdit ensurePageEdit() => $_ensure(16);
+  PageEdit ensurePageEdit() => $_ensure(17);
 
   @$pb.TagNumber(21)
-  NoteTaken get noteTaken => $_getN(17);
+  NoteTaken get noteTaken => $_getN(18);
   @$pb.TagNumber(21)
   set noteTaken(NoteTaken value) => $_setField(21, value);
   @$pb.TagNumber(21)
-  $core.bool hasNoteTaken() => $_has(17);
+  $core.bool hasNoteTaken() => $_has(18);
   @$pb.TagNumber(21)
   void clearNoteTaken() => $_clearField(21);
   @$pb.TagNumber(21)
-  NoteTaken ensureNoteTaken() => $_ensure(17);
+  NoteTaken ensureNoteTaken() => $_ensure(18);
 
   @$pb.TagNumber(22)
-  Told get told => $_getN(18);
+  Told get told => $_getN(19);
   @$pb.TagNumber(22)
   set told(Told value) => $_setField(22, value);
   @$pb.TagNumber(22)
-  $core.bool hasTold() => $_has(18);
+  $core.bool hasTold() => $_has(19);
   @$pb.TagNumber(22)
   void clearTold() => $_clearField(22);
   @$pb.TagNumber(22)
-  Told ensureTold() => $_ensure(18);
+  Told ensureTold() => $_ensure(19);
 }
 
 class Answer extends $pb.GeneratedMessage {
@@ -930,6 +943,8 @@ class Anchor extends $pb.GeneratedMessage {
     $core.String? noteId,
     $core.String? inkFile,
     $core.Iterable<$core.String>? topicIds,
+    $0.Timestamp? created,
+    $core.int? utcOffsetMinutes,
   }) {
     final result = Anchor._();
     if (anchorId != null) result.anchorId = anchorId;
@@ -942,6 +957,8 @@ class Anchor extends $pb.GeneratedMessage {
     if (noteId != null) result.noteId = noteId;
     if (inkFile != null) result.inkFile = inkFile;
     if (topicIds != null) result.topicIds.addAll(topicIds);
+    if (created != null) result.created = created;
+    if (utcOffsetMinutes != null) result.utcOffsetMinutes = utcOffsetMinutes;
     return result;
   }
 
@@ -971,6 +988,10 @@ class Anchor extends $pb.GeneratedMessage {
     ..aOS(8, _omitFieldNames ? '' : 'noteId')
     ..aOS(9, _omitFieldNames ? '' : 'inkFile')
     ..pPS(10, _omitFieldNames ? '' : 'topicIds')
+    ..aOM<$0.Timestamp>(11, _omitFieldNames ? '' : 'created',
+        subBuilder: $0.Timestamp.$_createMessage)
+    ..aI(12, _omitFieldNames ? '' : 'utcOffsetMinutes',
+        fieldType: $pb.PbFieldType.OS3)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1072,6 +1093,26 @@ class Anchor extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(10)
   $pb.PbList<$core.String> get topicIds => $_getList(9);
+
+  @$pb.TagNumber(11)
+  $0.Timestamp get created => $_getN(10);
+  @$pb.TagNumber(11)
+  set created($0.Timestamp value) => $_setField(11, value);
+  @$pb.TagNumber(11)
+  $core.bool hasCreated() => $_has(10);
+  @$pb.TagNumber(11)
+  void clearCreated() => $_clearField(11);
+  @$pb.TagNumber(11)
+  $0.Timestamp ensureCreated() => $_ensure(10);
+
+  @$pb.TagNumber(12)
+  $core.int get utcOffsetMinutes => $_getIZ(11);
+  @$pb.TagNumber(12)
+  set utcOffsetMinutes($core.int value) => $_setSignedInt32(11, value);
+  @$pb.TagNumber(12)
+  $core.bool hasUtcOffsetMinutes() => $_has(11);
+  @$pb.TagNumber(12)
+  void clearUtcOffsetMinutes() => $_clearField(12);
 }
 
 /// Something the learner can know. It belongs to the learner, not to a course.

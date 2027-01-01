@@ -12,6 +12,7 @@ pub use edit::{MAX_SENTENCE_LENGTH, MAX_TEACHER_SENTENCES, Sentence};
 pub use merge::merge;
 
 use crate::Files;
+use crate::erase::erasures;
 use crate::error::{Result, refused};
 use crate::topics::check_topic_id;
 
@@ -141,8 +142,12 @@ impl Page {
     }
 }
 
+/// A copy from before its erasure that came back is not there; `erase::sweep` removes it.
 pub fn load(files: &dyn Files, id: &str) -> Result<Option<Page>> {
-    Ok(files.read(&path(id)?)?.map(Page::parse))
+    let Some(page) = files.read(&path(id)?)?.map(Page::parse) else {
+        return Ok(None);
+    };
+    Ok((!erasures(files)?.stale_page(id, &page)).then_some(page))
 }
 
 /// Refuses a page whose header `id` is not `id`.
@@ -150,7 +155,47 @@ pub fn save(files: &mut dyn Files, id: &str, page: &Page) -> Result<()> {
     if page.id().as_deref() != Some(id) {
         return refused(format!("the page's id must stay {id}"));
     }
+    let mut page = page.clone();
+    erasures(files)?.stamp_page(id, &mut page)?;
     files.write(&path(id)?, page.text())
+}
+
+/// `merge` of two copies of a page, leaving out one from before its erasure. None when both
+/// are, so that the file should go.
+pub fn merge_current(
+    files: &dyn Files,
+    id: &str,
+    base: &str,
+    ours: &str,
+    theirs: &str,
+) -> Result<Option<String>> {
+    let erasures = erasures(files)?;
+    let stale = |text: &str| erasures.stale_page(id, &Page::parse(text));
+    Ok(match (stale(ours), stale(theirs)) {
+        (true, true) => None,
+        (true, false) => Some(theirs.to_string()),
+        (false, true) => Some(ours.to_string()),
+        (false, false) => Some(merge(base, ours, theirs)),
+    })
+}
+
+/// Every page file with its id: the topic pages and the one about the learner.
+pub(crate) fn all(files: &dyn Files) -> Result<Vec<(String, String)>> {
+    let folder = format!("{WIKI}/topics/");
+    let mut found: Vec<(String, String)> = files
+        .list(&format!("{WIKI}/topics"))?
+        .into_iter()
+        .filter_map(|file| {
+            let id = file.strip_prefix(&folder)?.strip_suffix(".md")?;
+            check_topic_id(id).ok()?;
+            Some((id.to_string(), file.clone()))
+        })
+        .collect();
+    let about = path(ABOUT_ME)?;
+    if files.read(&about)?.is_some() {
+        found.push((ABOUT_ME.to_string(), about));
+    }
+    Ok(found)
 }
 
 /// A new page with a header and a title. Refused when there is one already.
@@ -186,20 +231,14 @@ pub fn title(page: &Page, id: &str) -> String {
 
 /// Writes `index.md`: every topic page, by area and name.
 pub fn write_index(files: &mut dyn Files) -> Result<()> {
-    let folder = format!("{WIKI}/topics");
     let mut areas: BTreeMap<String, Vec<(String, String)>> = BTreeMap::new();
-    for file in files.list(&folder)? {
-        let Some(id) = file
-            .strip_prefix(&format!("{folder}/"))
-            .and_then(|f| f.strip_suffix(".md"))
-            .filter(|id| check_topic_id(id).is_ok())
-        else {
+    for (id, _) in all(files)? {
+        let Some(page) = load(files, &id)?.filter(|_| id != ABOUT_ME) else {
             continue;
         };
-        let page = Page::parse(files.read(&file)?.unwrap_or_default());
         let area = page.label("area").unwrap_or_else(|| "Other".to_string());
-        let name = title(&page, id).replace(['[', ']'], "");
-        areas.entry(area).or_default().push((name, id.to_string()));
+        let name = title(&page, &id).replace(['[', ']'], "");
+        areas.entry(area).or_default().push((name, id));
     }
     let mut text = "<!-- generated: changes here are overwritten -->\n\n# Topics\n".to_string();
     for (area, mut topics) in areas {

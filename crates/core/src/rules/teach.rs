@@ -36,7 +36,7 @@ pub struct Moment {
 }
 
 /// The lines of the app's UX spec, §8.9.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum LineId {
     F1,
     F2,
@@ -72,7 +72,7 @@ impl LineId {
 }
 
 /// A line to say, with what goes into its blanks.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Line {
     pub id: LineId,
@@ -171,8 +171,10 @@ pub struct AnswerNote {
     pub fold_explanation: bool,
     /// Unsure and right where that is usual: leave out the step's one more check.
     pub drop_one_more_check: bool,
-    /// A returned topic was missed: show its bridge, then ask again.
+    /// Show the topic's bridge: a returned topic was missed, or had faded.
     pub show_bridge: bool,
+    /// Ask the same check once more, after the bridge.
+    pub ask_again: bool,
 }
 
 /// The help that has worked, to list first.
@@ -259,6 +261,14 @@ impl<'h, 'a> Seen<'h, 'a> {
             lines.iter().any(|l| l.name() == told.line_id)
                 && (!this_lesson || super::same_lesson(e.context.as_ref(), &self.moment.lesson))
                 && about.is_none_or(|a| told.area_id == a || e.topic_ids.iter().any(|t| t == a))
+        })
+    }
+
+    /// The learner asked, in this lesson, to go on having the subject explained in full.
+    fn keeps_explaining(&self, area: &str) -> bool {
+        self.history.events().any(|(_, e)| {
+            matches!(&e.what, Some(What::Told(t)) if t.choice == "keep_explaining" && t.area_id == area)
+                && super::same_lesson(e.context.as_ref(), &self.moment.lesson)
         })
     }
 
@@ -468,6 +478,7 @@ pub fn opening(history: &History, moment: &Moment) -> Opening {
 
     if let Some(&(area, _)) = subjects.first()
         && seen.depth(area) >= Fluency::Working
+        && !seen.keeps_explaining(area)
         && found.lines.len() < 2
     {
         found.lines.push(Line::area(LineId::O3, area));
@@ -498,6 +509,7 @@ pub fn step(history: &History, moment: &Moment, step_topics: &[String]) -> StepP
     let experienced = |topic: &String| seen.depth(history.area_of(topic)) >= Fluency::Working;
     plan.check_first = !step_topics.is_empty()
         && step_topics.iter().all(|t| match seen.state(t) {
+            _ if seen.keeps_explaining(history.area_of(t)) => false,
             TopicState::Strong => true,
             TopicState::Unspecified => experienced(t),
             _ => false,
@@ -606,6 +618,7 @@ pub fn after_answer(
     let (right, confidence) = (answer.correct, answer.confidence());
     let area = seen.subject(&event.topic_ids);
     let usually_right = right && confidence == Confidence::Low;
+    let tried_first = tried_first && !area.is_some_and(|a| seen.keeps_explaining(&a.area_id));
     let mut note = AnswerNote {
         fold_explanation: tried_first && right,
         drop_one_more_check: usually_right && area.is_some_and(|a| a.underconfident),
@@ -631,7 +644,7 @@ pub fn after_answer(
             Verdict::NeverSettled => true,
             Verdict::CheckFirst => false,
         };
-        note.show_bridge = !right && matches!(found.verdict, Verdict::Faded | Verdict::Lost);
+        note.show_bridge |= !right && matches!(found.verdict, Verdict::Faded | Verdict::Lost);
         let lines = [LineId::V1, LineId::V2, LineId::V3, LineId::V4];
         if said && !seen.told(&lines, true, Some(topic)) {
             verdict = verdict.or_else(|| seen.verdict_line(topic, found.verdict));
@@ -666,7 +679,24 @@ pub fn after_answer(
         .or(sure_wrong)
         .or(unsure_right)
         .or_else(folded);
+    note.ask_again = note.show_bridge && answer.attempt <= 1;
+    // The line for a faded topic goes with the short version.
+    note.show_bridge |= note.line.as_ref().is_some_and(|l| l.id == LineId::V2);
     note
+}
+
+/// The checks of a topic in the order to ask them: never answered first, then the ones
+/// answered longest ago. A refresher asks the first one to three.
+pub fn check_order<'a>(history: &History, checks: &'a [String]) -> Vec<&'a str> {
+    let mut last: BTreeMap<&str, Millis> = BTreeMap::new();
+    for (at, e) in history.events() {
+        if let Some(What::Answer(a)) = &e.what {
+            last.insert(&a.check_id, at);
+        }
+    }
+    let mut order: Vec<&str> = checks.iter().map(String::as_str).collect();
+    order.sort_by_key(|id| last.get(id));
+    order
 }
 
 /// The closing line of a refresher run on a topic: its verdict, or that it still goes wrong.
@@ -719,6 +749,7 @@ struct Args {
     topic_id: String,
     also_waiting: usize,
     level: Fluency,
+    checks: Vec<String>,
 }
 
 /// One question by name with its arguments as JSON, as the vectors and the WebAssembly
@@ -738,6 +769,7 @@ pub fn ask(history: &History, question: &str, args: Value) -> Result<Value> {
             serde_json::to_value(note)
         }
         "closing" => serde_json::to_value(closing(history, m, &a.topic_id)),
+        "checkOrder" => serde_json::to_value(check_order(history, &a.checks)),
         "lostMe" => serde_json::to_value(lost_me(history, m)),
         "recap" => serde_json::to_value(recap(history, m)),
         _ => return Err(Error::Refused(format!("there is no question {question:?}"))),

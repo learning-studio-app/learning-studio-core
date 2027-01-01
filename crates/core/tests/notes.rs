@@ -163,3 +163,49 @@ fn dots_work_and_a_second_name_differing_in_case_is_refused() {
     anchors::put(&mut files, "Paper.v2", &anchor).unwrap();
     assert!(anchors::put(&mut files, "paper.v2", &anchor).is_err());
 }
+
+#[test]
+fn a_note_and_an_anchor_keep_the_full_time_and_offset() {
+    let mut files = MemoryFiles::default();
+    let at = NOW + 14 * 3_600_000 + 7;
+    let mut created = |slug, offset| {
+        let note = notes::create(
+            &mut files,
+            slug,
+            &[("created", "yesterday")],
+            "",
+            at,
+            offset,
+        );
+        note.unwrap().page.label("created").unwrap()
+    };
+    assert_eq!(created("a", Some(-300)), "2027-01-05T09:00:00.007-05:00");
+    assert_eq!(created("b", Some(345)), "2027-01-05T19:45:00.007+05:45");
+    assert_eq!(created("c", Some(0)), "2027-01-05T14:00:00.007+00:00");
+    assert_eq!(created("d", None), "2027-01-05T14:00:00.007Z");
+    assert!(notes::create(&mut files, "e", &[], "", at, Some(900)).is_err());
+
+    let mut anchor = Anchor {
+        anchor_id: "h".into(),
+        quote: "q".into(),
+        created: Some(learning_studio_core::time::timestamp(at)),
+        utc_offset_minutes: Some(-300),
+        ..Anchor::default()
+    };
+    anchors::put(&mut files, "paper", &anchor).unwrap();
+    // A later put that does not know when it was made keeps what is there.
+    let update = Anchor {
+        quote: "r".into(),
+        created: None,
+        utc_offset_minutes: None,
+        ..anchor.clone()
+    };
+    anchors::put(&mut files, "paper", &update).unwrap();
+    anchor.quote = "r".into();
+    assert_eq!(
+        anchors::read(&files, "paper").unwrap().items,
+        [anchor.clone()]
+    );
+    anchor.utc_offset_minutes = Some(-900);
+    assert!(anchors::put(&mut files, "paper", &anchor).is_err());
+}

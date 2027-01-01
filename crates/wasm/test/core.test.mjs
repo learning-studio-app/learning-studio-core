@@ -274,6 +274,30 @@ for (const name of fs.readdirSync(learners)) {
   });
 }
 
+test('a mix-up is written on the page, and an erased page stays gone', () => {
+  const core = onDisk();
+  core.putTopic({ topicId: 'rows', name: 'Rows', areaId: 'algebra' });
+  const sure = (eventId, at) => {
+    const event = answer(eventId, at, false);
+    event.answer.confidence = 'CONFIDENCE_HIGH';
+    return event;
+  };
+  core.appendEvents([sure('e1', '2027-01-01T10:00:00Z'), sure('e2', '2027-01-02T10:00:00Z')]);
+  const moment = { lesson: { lectureId: 'l1' }, now: ms('2027-01-02T11:00:00Z') };
+  const changes = core.teach.pageChanges({ ...moment, topicId: 'rows' });
+  assert.deepEqual(changes.map((c) => c.newText), ['Wrong when sure on 1 Jan and 2 Jan.']);
+  core.createPage('rows', 'Rows');
+  changes.forEach((change, i) =>
+    core.editPage({ id: 'rows', ...change, event: { eventId: `p${i}`, at: '2027-01-02T11:00:00Z' } }),
+  );
+  assert.deepEqual(core.teach.pageChanges({ ...moment, topicId: 'rows' }), []);
+  assert.deepEqual(core.teach.checkOrder({ ...moment, checks: ['q', 'r'] }), ['q', 'r']);
+
+  const old = core.loadPage('rows').text;
+  core.eraseTopic('rows', moment.now);
+  assert.equal(core.mergePages('', old, old, 'rows'), null);
+});
+
 test('nodeFiles stays inside its folder', () => {
   const base = scratch();
   const root = join(base, 'learner');

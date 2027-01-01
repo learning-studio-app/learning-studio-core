@@ -4,7 +4,7 @@ use crate::Files;
 use crate::error::{Result, refused};
 use crate::events::date;
 use crate::pages::Page;
-use crate::time::{Millis, local};
+use crate::time::{Millis, check_offset, local, rfc3339};
 use crate::topics::check_id;
 
 pub const FOLDER: &str = "learner_repo/notes";
@@ -26,7 +26,7 @@ fn note_id(path: &str) -> Option<&str> {
 }
 
 /// Creates `notes/<year>/<date>-<slug>.md`, dated where the learner is: `now` moved by
-/// their offset from UTC.
+/// their offset from UTC. The `created` label keeps the full time and offset.
 pub fn create(
     files: &mut dyn Files,
     slug: &str,
@@ -36,6 +36,7 @@ pub fn create(
     utc_offset_minutes: Option<i32>,
 ) -> Result<Note> {
     check_id(slug)?;
+    check_offset(utc_offset_minutes)?;
     let (year, month, day) = date(local(now, utc_offset_minutes));
     let id = format!("{year:04}-{month:02}-{day:02}-{slug}");
     let path = format!("{FOLDER}/{year:04}/{id}.md");
@@ -48,6 +49,7 @@ pub fn create(
     for (key, value) in labels {
         page.set_label(key, value)?;
     }
+    page.set_label("created", &rfc3339(now, utc_offset_minutes))?;
     let page = Page::parse(format!("{}\n{body}", page.text()));
     files.write(&path, page.text())?;
     Ok(Note { id, path, page })

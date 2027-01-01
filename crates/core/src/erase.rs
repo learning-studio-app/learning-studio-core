@@ -8,6 +8,7 @@ use learning_studio_proto::v1::{Event, event::What};
 use serde_json::{Map, Value};
 
 use crate::error::{Result, refused};
+use crate::pages::Page;
 use crate::time::{Millis, event_time, millis, timestamp};
 use crate::topics::check_topic_id;
 use crate::{Files, anchors, events, notes, pages, topics};
@@ -15,7 +16,7 @@ use crate::{Files, anchors, events, notes, pages, topics};
 /// One line per erasure: a topic id or `all`, and the time. Never rewritten.
 pub const RECORD: &str = "learner_repo/knowledge/erased.jsonl";
 
-/// Topic lines written after an erasure carry its time, which tells them from old copies.
+/// Topic lines and pages written after an erasure carry its time, which tells them from old copies.
 const STAMP: &str = "erasedAt";
 
 /// When things were last erased.
@@ -84,6 +85,25 @@ impl Erasures {
             && self
                 .since(id)
                 .is_some_and(|erased| time_of(line.get(STAMP)) < Some(erased))
+    }
+
+    /// Whether a page is a copy from before its erasure. A page without the header the core
+    /// writes is the learner's own and never counts as one.
+    pub(crate) fn stale_page(&self, id: &str, page: &Page) -> bool {
+        let stamped = page.label(STAMP).map(Value::String);
+        page.id().as_deref() == Some(id)
+            && self
+                .since(id)
+                .is_some_and(|erased| time_of(stamped.as_ref()) < Some(erased))
+    }
+
+    pub(crate) fn stamp_page(&self, id: &str, page: &mut Page) -> Result<()> {
+        if let Some(erased) = self.since(id)
+            && let Ok(Value::String(at)) = serde_json::to_value(timestamp(erased))
+        {
+            page.set_label(STAMP, &at)?;
+        }
+        Ok(())
     }
 
     pub(crate) fn stamp(&self, id: &str, line: &mut Map<String, Value>) {
@@ -360,7 +380,7 @@ pub fn all(files: &mut dyn Files, now: Millis) -> Result<Erased> {
     Ok(erased)
 }
 
-/// Removes erased lines that came back through a merge. They are ignored either way; this
+/// Removes erased lines and pages that came back through a merge or an import. They are ignored either way; this
 /// takes them off the disk.
 pub fn sweep(files: &mut dyn Files) -> Result<Erased> {
     let erasures = erasures(files)?;
@@ -373,6 +393,20 @@ pub fn sweep(files: &mut dyn Files) -> Result<Erased> {
     if let Some(old) = files.read(topics::PATH)? {
         let new = swept_topics(&old, &erasures);
         replace(files, topics::PATH, &old, &new, &mut erased)?;
+    }
+    let mut swept_page = false;
+    for (id, path) in pages::all(files)? {
+        let page = Page::parse(files.read(&path)?.unwrap_or_default());
+        if erasures.stale_page(&id, &page) {
+            files.remove(&path)?;
+            erased.removed_files.push(path);
+            swept_page = true;
+        }
+    }
+    let index = format!("{}/index.md", pages::WIKI);
+    if swept_page && files.read(&index)?.is_some() {
+        pages::write_index(files)?;
+        erased.changed_files.push(index);
     }
     if !(erased.changed_files.is_empty() && erased.removed_files.is_empty()) {
         files.remove("local/beliefs.json")?;

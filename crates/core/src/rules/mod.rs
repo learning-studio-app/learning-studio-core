@@ -10,14 +10,18 @@ mod nudges;
 mod params;
 mod refreshers;
 mod returning;
+mod sentences;
 pub mod teach;
 
-pub use beliefs::{AreaBelief, Beliefs, MixUp, VERSION, WhatHelps, beliefs, expected_recall};
+pub use beliefs::{
+    AreaBelief, Beliefs, MixUp, NextLevel, VERSION, WhatHelps, beliefs, expected_recall,
+};
 pub use history::History;
 pub use nudges::allowed_nudge;
 pub use params::Params;
 pub use refreshers::{Proposal, backlog, offer_refresher, propose_refreshers};
 pub use returning::{Returning, Verdict, returning};
+pub use sentences::{Change, SECTION, page_changes};
 
 use crate::proto::{Context, Reason};
 

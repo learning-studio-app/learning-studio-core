@@ -11,6 +11,8 @@ message Event {
   repeated string topic_ids = 5;
   // Minutes ahead of UTC where the learner was, so that "another day" means their day.
   optional sint32 utc_offset_minutes = 6;
+  // The zone's IANA name, such as America/New_York, when the device knows it.
+  string time_zone = 7;
   oneof what {
     Answer answer = 10;
     Question question = 11;
@@ -81,6 +83,8 @@ message Anchor {
   string note_id = 8;              // the Markdown note, if there is one
   string ink_file = 9;             // the handwriting, if there is any
   repeated string topic_ids = 10;
+  google.protobuf.Timestamp created = 11;
+  optional sint32 utc_offset_minutes = 12;
 }
 
 // Something the learner can know. It belongs to the learner, not to a course.

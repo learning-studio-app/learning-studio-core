@@ -201,6 +201,7 @@ const Event$json = {
       '10': 'utcOffsetMinutes',
       '17': true
     },
+    {'1': 'time_zone', '3': 7, '4': 1, '5': 9, '10': 'timeZone'},
     {
       '1': 'answer',
       '3': 10,
@@ -331,22 +332,22 @@ final $typed_data.Uint8List eventDescriptor = $convert.base64Decode(
     '5wcm90b2J1Zi5UaW1lc3RhbXBSAmF0EjIKBnNvdXJjZRgDIAEoCzIaLmxlYXJuaW5nX3N0dWRp'
     'by52MS5Tb3VyY2VSBnNvdXJjZRI1Cgdjb250ZXh0GAQgASgLMhsubGVhcm5pbmdfc3R1ZGlvLn'
     'YxLkNvbnRleHRSB2NvbnRleHQSGwoJdG9waWNfaWRzGAUgAygJUgh0b3BpY0lkcxIxChJ1dGNf'
-    'b2Zmc2V0X21pbnV0ZXMYBiABKBFIAVIQdXRjT2Zmc2V0TWludXRlc4gBARI0CgZhbnN3ZXIYCi'
-    'ABKAsyGi5sZWFybmluZ19zdHVkaW8udjEuQW5zd2VySABSBmFuc3dlchI6CghxdWVzdGlvbhgL'
-    'IAEoCzIcLmxlYXJuaW5nX3N0dWRpby52MS5RdWVzdGlvbkgAUghxdWVzdGlvbhJACgpwcmVkaW'
-    'N0aW9uGAwgASgLMh4ubGVhcm5pbmdfc3R1ZGlvLnYxLlByZWRpY3Rpb25IAFIKcHJlZGljdGlv'
-    'bhJDCgtleHBsYW5hdGlvbhgNIAEoCzIfLmxlYXJuaW5nX3N0dWRpby52MS5FeHBsYW5hdGlvbk'
-    'gAUgtleHBsYW5hdGlvbhIyCgRoZWxwGA4gASgLMhwubGVhcm5pbmdfc3R1ZGlvLnYxLkhlbHBV'
-    'c2VkSABSBGhlbHASOgoIZXhlcmNpc2UYDyABKAsyHC5sZWFybmluZ19zdHVkaW8udjEuRXhlcm'
-    'Npc2VIAFIIZXhlcmNpc2USOgoIZGVjbGFyZWQYECABKAsyHC5sZWFybmluZ19zdHVkaW8udjEu'
-    'RGVjbGFyZWRIAFIIZGVjbGFyZWQSQAoKY29ycmVjdGlvbhgRIAEoCzIeLmxlYXJuaW5nX3N0dW'
-    'Rpby52MS5Db3JyZWN0aW9uSABSCmNvcnJlY3Rpb24SMQoFbnVkZ2UYEiABKAsyGS5sZWFybmlu'
-    'Z19zdHVkaW8udjEuTnVkZ2VIAFIFbnVkZ2USPQoJcmVmcmVzaGVyGBMgASgLMh0ubGVhcm5pbm'
-    'dfc3R1ZGlvLnYxLlJlZnJlc2hlckgAUglyZWZyZXNoZXISOwoJcGFnZV9lZGl0GBQgASgLMhwu'
-    'bGVhcm5pbmdfc3R1ZGlvLnYxLlBhZ2VFZGl0SABSCHBhZ2VFZGl0Ej4KCm5vdGVfdGFrZW4YFS'
-    'ABKAsyHS5sZWFybmluZ19zdHVkaW8udjEuTm90ZVRha2VuSABSCW5vdGVUYWtlbhIuCgR0b2xk'
-    'GBYgASgLMhgubGVhcm5pbmdfc3R1ZGlvLnYxLlRvbGRIAFIEdG9sZEIGCgR3aGF0QhUKE191dG'
-    'Nfb2Zmc2V0X21pbnV0ZXM=');
+    'b2Zmc2V0X21pbnV0ZXMYBiABKBFIAVIQdXRjT2Zmc2V0TWludXRlc4gBARIbCgl0aW1lX3pvbm'
+    'UYByABKAlSCHRpbWVab25lEjQKBmFuc3dlchgKIAEoCzIaLmxlYXJuaW5nX3N0dWRpby52MS5B'
+    'bnN3ZXJIAFIGYW5zd2VyEjoKCHF1ZXN0aW9uGAsgASgLMhwubGVhcm5pbmdfc3R1ZGlvLnYxLl'
+    'F1ZXN0aW9uSABSCHF1ZXN0aW9uEkAKCnByZWRpY3Rpb24YDCABKAsyHi5sZWFybmluZ19zdHVk'
+    'aW8udjEuUHJlZGljdGlvbkgAUgpwcmVkaWN0aW9uEkMKC2V4cGxhbmF0aW9uGA0gASgLMh8ubG'
+    'Vhcm5pbmdfc3R1ZGlvLnYxLkV4cGxhbmF0aW9uSABSC2V4cGxhbmF0aW9uEjIKBGhlbHAYDiAB'
+    'KAsyHC5sZWFybmluZ19zdHVkaW8udjEuSGVscFVzZWRIAFIEaGVscBI6CghleGVyY2lzZRgPIA'
+    'EoCzIcLmxlYXJuaW5nX3N0dWRpby52MS5FeGVyY2lzZUgAUghleGVyY2lzZRI6CghkZWNsYXJl'
+    'ZBgQIAEoCzIcLmxlYXJuaW5nX3N0dWRpby52MS5EZWNsYXJlZEgAUghkZWNsYXJlZBJACgpjb3'
+    'JyZWN0aW9uGBEgASgLMh4ubGVhcm5pbmdfc3R1ZGlvLnYxLkNvcnJlY3Rpb25IAFIKY29ycmVj'
+    'dGlvbhIxCgVudWRnZRgSIAEoCzIZLmxlYXJuaW5nX3N0dWRpby52MS5OdWRnZUgAUgVudWRnZR'
+    'I9CglyZWZyZXNoZXIYEyABKAsyHS5sZWFybmluZ19zdHVkaW8udjEuUmVmcmVzaGVySABSCXJl'
+    'ZnJlc2hlchI7CglwYWdlX2VkaXQYFCABKAsyHC5sZWFybmluZ19zdHVkaW8udjEuUGFnZUVkaX'
+    'RIAFIIcGFnZUVkaXQSPgoKbm90ZV90YWtlbhgVIAEoCzIdLmxlYXJuaW5nX3N0dWRpby52MS5O'
+    'b3RlVGFrZW5IAFIJbm90ZVRha2VuEi4KBHRvbGQYFiABKAsyGC5sZWFybmluZ19zdHVkaW8udj'
+    'EuVG9sZEgAUgR0b2xkQgYKBHdoYXRCFQoTX3V0Y19vZmZzZXRfbWludXRlcw==');
 
 @$core.Deprecated('Use answerDescriptor instead')
 const Answer$json = {
@@ -565,6 +566,26 @@ const Anchor$json = {
     {'1': 'note_id', '3': 8, '4': 1, '5': 9, '10': 'noteId'},
     {'1': 'ink_file', '3': 9, '4': 1, '5': 9, '10': 'inkFile'},
     {'1': 'topic_ids', '3': 10, '4': 3, '5': 9, '10': 'topicIds'},
+    {
+      '1': 'created',
+      '3': 11,
+      '4': 1,
+      '5': 11,
+      '6': '.google.protobuf.Timestamp',
+      '10': 'created'
+    },
+    {
+      '1': 'utc_offset_minutes',
+      '3': 12,
+      '4': 1,
+      '5': 17,
+      '9': 0,
+      '10': 'utcOffsetMinutes',
+      '17': true
+    },
+  ],
+  '8': [
+    {'1': '_utc_offset_minutes'},
   ],
 };
 
@@ -575,7 +596,10 @@ final $typed_data.Uint8List anchorDescriptor = $convert.base64Decode(
     'AyABKAlSDXNvdXJjZVZlcnNpb24SLgoFYXJlYXMYBCADKAsyGC5sZWFybmluZ19zdHVkaW8udj'
     'EuQXJlYVIFYXJlYXMSFAoFcXVvdGUYBSABKAlSBXF1b3RlEhYKBmJlZm9yZRgGIAEoCVIGYmVm'
     'b3JlEhQKBWFmdGVyGAcgASgJUgVhZnRlchIXCgdub3RlX2lkGAggASgJUgZub3RlSWQSGQoIaW'
-    '5rX2ZpbGUYCSABKAlSB2lua0ZpbGUSGwoJdG9waWNfaWRzGAogAygJUgh0b3BpY0lkcw==');
+    '5rX2ZpbGUYCSABKAlSB2lua0ZpbGUSGwoJdG9waWNfaWRzGAogAygJUgh0b3BpY0lkcxI0Cgdj'
+    'cmVhdGVkGAsgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcFIHY3JlYXRlZBIxChJ1dG'
+    'Nfb2Zmc2V0X21pbnV0ZXMYDCABKBFIAFIQdXRjT2Zmc2V0TWludXRlc4gBAUIVChNfdXRjX29m'
+    'ZnNldF9taW51dGVz');
 
 @$core.Deprecated('Use topicDescriptor instead')
 const Topic$json = {

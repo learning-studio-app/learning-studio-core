@@ -4,6 +4,7 @@ use learning_studio_core::anchors::{self, Place};
 use learning_studio_core::context::{self, Limits, Request, Share};
 use learning_studio_core::files::MemoryFiles;
 use learning_studio_core::proto::{Anchor, Context, Event, NudgeKind, Topic, event::What};
+use learning_studio_core::rules::teach::{Line, Moment};
 use learning_studio_core::rules::{self, History, Params};
 use learning_studio_core::search::{Index, Kind};
 use learning_studio_core::time::Millis;
@@ -88,6 +89,15 @@ struct Step {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Changes {
+    #[serde(flatten)]
+    moment: Moment,
+    topic_id: String,
+    line: Option<Line>,
+}
+
+#[derive(Deserialize)]
 struct Question {
     question: String,
     args: Value,
@@ -121,6 +131,7 @@ struct Edit {
 
 #[derive(Deserialize)]
 struct Versions {
+    id: Option<String>,
     base: String,
     ours: String,
     theirs: String,
@@ -316,6 +327,15 @@ pub fn call(
             json::value(list)?
         }
 
+        "pageChanges" => {
+            let a: Changes = args(input)?;
+            let (events, topics) = knowledge(files)?;
+            let history = History::new(&events, &topics, &params);
+            let page = pages::load(files, &a.topic_id)?;
+            let line = a.line.as_ref();
+            let found = rules::page_changes(&history, &a.moment, &a.topic_id, line, page.as_ref());
+            json::value(found)?
+        }
         "teach" => {
             let a: Question = args(input)?;
             let (events, topics) = knowledge(files)?;
@@ -357,7 +377,12 @@ pub fn call(
         "editPage" => edit_page(files, args(input)?)?,
         "mergePages" => {
             let a: Versions = args(input)?;
-            json!(pages::merge(&a.base, &a.ours, &a.theirs))
+            match a.id {
+                Some(id) => json!(pages::merge_current(
+                    files, &id, &a.base, &a.ours, &a.theirs
+                )?),
+                None => json!(pages::merge(&a.base, &a.ours, &a.theirs)),
+            }
         }
         "writeIndex" => {
             pages::write_index(files)?;

@@ -304,7 +304,8 @@ fn paragraphs(page: &Page, events: &[Event], about: &BTreeSet<String>) -> Vec<Pa
         .labels()
         .into_iter()
         .filter(|(key, values)| {
-            !["id", "name", "area", "topics"].contains(&key.as_str()) && !values.is_empty()
+            !["id", "name", "area", "topics", "erasedAt"].contains(&key.as_str())
+                && !values.is_empty()
         })
         .map(|(key, values)| format!("{key}: {}", values.join(", ")))
         .collect();

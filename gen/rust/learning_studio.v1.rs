@@ -18,6 +18,9 @@ pub struct Event {
     /// Minutes ahead of UTC where the learner was, so that "another day" means their day.
     #[prost(sint32, optional, tag = "6")]
     pub utc_offset_minutes: ::core::option::Option<i32>,
+    /// The zone's IANA name, such as America/New_York, when the device knows it.
+    #[prost(string, tag = "7")]
+    pub time_zone: ::prost::alloc::string::String,
     #[prost(oneof = "event::What", tags = "10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22")]
     pub what: ::core::option::Option<event::What>,
 }
@@ -172,6 +175,10 @@ pub struct Anchor {
     pub ink_file: ::prost::alloc::string::String,
     #[prost(string, repeated, tag = "10")]
     pub topic_ids: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(message, optional, tag = "11")]
+    pub created: ::core::option::Option<::pbjson_types::Timestamp>,
+    #[prost(sint32, optional, tag = "12")]
+    pub utc_offset_minutes: ::core::option::Option<i32>,
 }
 /// Something the learner can know. It belongs to the learner, not to a course.
 #[derive(Clone, PartialEq, ::prost::Message)]

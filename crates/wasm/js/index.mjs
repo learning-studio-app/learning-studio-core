@@ -47,13 +47,14 @@ export function createCore(files) {
     'closing',
     'lostMe',
     'recap',
+    'checkOrder',
   ];
   const teach = Object.fromEntries(
     questions.map((question) => [question, (args) => call('teach', { question, args })]),
   );
 
   return {
-    teach,
+    teach: { ...teach, pageChanges: (args) => call('pageChanges', args) },
     appendEvent: (event) => void call('appendEvent', event),
     appendEvents: (events) => void call('appendEvents', events),
     readEvents: ({ from, to } = {}) => call('readEvents', { from, to }),
@@ -81,7 +82,7 @@ export function createCore(files) {
     createPage: (id, name, area) => call('createPage', { id, name, area }),
     pageSentences: (id) => call('pageSentences', { id }),
     editPage: (edit) => call('editPage', edit),
-    mergePages: (base, ours, theirs) => call('mergePages', { base, ours, theirs }),
+    mergePages: (base, ours, theirs, id) => call('mergePages', { base, ours, theirs, id }),
     writeIndex: () => void call('writeIndex'),
 
     createNote: ({ slug, labels = {}, body = '', now, utcOffsetMinutes }) =>

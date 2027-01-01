@@ -441,3 +441,50 @@ fn dotted_ids_name_pages() {
         files.0["learner_repo/knowledge/wiki/index.md"].contains("(topics/math.chain_rule.md)")
     );
 }
+
+#[test]
+fn an_erased_page_that_comes_back_is_left_out_and_a_new_one_is_kept() {
+    use learning_studio_core::{Files, erase, files::MemoryFiles, pages};
+    let mut files = MemoryFiles::default();
+    let now = 1_798_804_800_000;
+    let old: Vec<(String, String)> = ["jacobian", "about-me"]
+        .map(|id| {
+            pages::create(&mut files, id, "Old", "").unwrap();
+            let path = pages::path(id).unwrap();
+            (path.clone(), files.read(&path).unwrap().unwrap())
+        })
+        .to_vec();
+    erase::all(&mut files, now).unwrap();
+    // An older export, or a merge, puts the files back.
+    for (path, text) in &old {
+        files.write(path, text).unwrap();
+    }
+    assert!(pages::load(&files, "jacobian").unwrap().is_none());
+    assert!(pages::load(&files, "about-me").unwrap().is_none());
+    assert_eq!(erase::sweep(&mut files).unwrap().removed_files.len(), 2);
+
+    // Started again: stamped, and neither a sweep nor an old copy takes it away.
+    pages::create(&mut files, "jacobian", "New", "").unwrap();
+    let path = pages::path("jacobian").unwrap();
+    let mine = files.read(&path).unwrap().unwrap() + "\nMine.\n";
+    files.write(&path, &mine).unwrap();
+    let merged = pages::merge_current(&files, "jacobian", "", &mine, &old[0].1).unwrap();
+    assert_eq!(merged.as_deref(), Some(mine.as_str()));
+    assert_eq!(
+        pages::merge_current(&files, "jacobian", "", &old[0].1, &old[0].1).unwrap(),
+        None
+    );
+    // A page the learner writes by hand, without the header, is theirs.
+    let hand = pages::path("by-hand").unwrap();
+    files.write(&hand, "Just words.\n").unwrap();
+    assert!(erase::sweep(&mut files).unwrap().removed_files.is_empty());
+    assert_eq!(files.read(&path).unwrap().unwrap(), mine);
+    assert!(pages::load(&files, "by-hand").unwrap().is_some());
+
+    // Erasing the topic alone does the same for its page, and not for about-me.
+    pages::create(&mut files, "about-me", "About", "").unwrap();
+    erase::topic(&mut files, "jacobian", now + 1000).unwrap();
+    files.write(&path, &mine).unwrap();
+    assert!(pages::load(&files, "jacobian").unwrap().is_none());
+    assert!(pages::load(&files, "about-me").unwrap().is_some());
+}

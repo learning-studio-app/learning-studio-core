@@ -25,6 +25,10 @@ pub struct Params {
 
     /// Unaided answers needed before shown fluency replaces the declared one.
     pub shown_min: usize,
+    /// A subject's topics are said to last only from this many spaced recalls on this many.
+    pub lasting_recalls: usize,
+    pub lasting_topics: usize,
+
     /// Only the latest of them count, so that progress shows.
     pub shown_window: usize,
     /// Share of right answers from which fluency is some, working and fluent.
@@ -98,6 +102,8 @@ impl Default for Params {
             verdict_days: 30.0,
             weak_days: 14.0,
             recovered_rights: 2,
+            lasting_recalls: 8,
+            lasting_topics: 3,
             away_days: 21,
             many_waiting: 3,
             done_days: 30.0,

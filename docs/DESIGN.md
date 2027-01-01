@@ -60,9 +60,14 @@ synced, merges by union, and is never removed. The latest time per topic counts.
 - `append_all` and a topic write remove lines that came back from the files they rewrite.
   `erase::sweep` removes all of them.
 
-Git history still holds what was erased, and the app says so. Two things can still come back from a device
-that had not synced: its anchors, and a page file for the topic. Removing such a page by itself
-could delete one the learner has since started again.
+- A page written after an erasure that covers it carries the label `erasedAt`. A page with the
+  core's `id` header and no such label, or an older one, is an old copy: `pages::load`, search and
+  the index leave it out, `erase::sweep` removes it, and `pages::merge_current` drops it from a
+  merge. So a page started again, and the learner's edits to it, are never taken for one. A file
+  without that header is the learner's own and is left alone. Hosts read pages through the core.
+
+Git history still holds what was erased, and the app says so. A device that had not synced can
+still bring back its anchors.
 
 ## Rules (`rules/`)
 
@@ -163,7 +168,11 @@ or more uses with under 20% taken, and at most one nudge is allowed per lesson.
 
 Notes are the learner's. The core never rewrites a note's body. An anchor finds its place by
 version and area, else by quote with the words before and after it, else it is lost but kept.
-A note's id and folder carry the learner's local date.
+A note's id and folder carry the learner's local date, and its `created` label the full local
+time with offset. An anchor carries `created` and `utc_offset_minutes` from the host.
+
+Every stored moment is an instant: RFC 3339 with `Z` or an offset. A local date alone appears
+only in file names, next to the full time.
 
 ## Search (`search.rs`)
 
@@ -206,6 +215,23 @@ Choices where the spec leaves room:
 - Only a refresher the next lesson needs is offered on Today and in the opening; the others stay
   in the backlog. Away is counted from the last answer, question, help or exercise.
 - Done lately is the refreshers done in the last 30 days.
+
+**Page sentences** (`page_changes`). After an answer or a refresher, the host asks which
+`edit_page` calls bring the topic's page up to date and makes them in order. The sentences are
+fixed and in English, under "What I've seen": after a return, how it went (V1–V3), the mix-up if
+it recurs and what helped, and all older teacher sentences go; otherwise the mix-up, or for a solid
+topic right unaided on two days, that it settled, each replacing its own kind. A full page gives up
+its oldest. Nothing is written while paused.
+
+**How long it lasts.** A subject's `lasting_days` is the median, over its topics recalled on a
+later day, of the days until recall falls to 0.80; none below 8 spaced recalls on 3 topics.
+`next_level` counts what the next shown level still takes: answers, topics, right recalls, and
+right answers in a row to lift the recent share.
+
+`check_order` puts a topic's checks never answered first, then longest ago. A first miss on a
+return check asks again once, after the bridge (`ask_again`). Other things waiting, such as due
+reviews, are the host's to count. "Keep explaining" (`Told` with that choice) holds back check
+first, the fold, S1, S2 and O3 for the subject in that lesson.
 
 ## What the teacher sees (`context.rs`)
 

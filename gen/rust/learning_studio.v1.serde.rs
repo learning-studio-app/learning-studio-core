@@ -36,6 +36,12 @@ impl serde::Serialize for Anchor {
         if !self.topic_ids.is_empty() {
             len += 1;
         }
+        if self.created.is_some() {
+            len += 1;
+        }
+        if self.utc_offset_minutes.is_some() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("learning_studio.v1.Anchor", len)?;
         if !self.anchor_id.is_empty() {
             struct_ser.serialize_field("anchorId", &self.anchor_id)?;
@@ -67,6 +73,12 @@ impl serde::Serialize for Anchor {
         if !self.topic_ids.is_empty() {
             struct_ser.serialize_field("topicIds", &self.topic_ids)?;
         }
+        if let Some(v) = self.created.as_ref() {
+            struct_ser.serialize_field("created", v)?;
+        }
+        if let Some(v) = self.utc_offset_minutes.as_ref() {
+            struct_ser.serialize_field("utcOffsetMinutes", v)?;
+        }
         struct_ser.end()
     }
 }
@@ -92,6 +104,9 @@ impl<'de> serde::Deserialize<'de> for Anchor {
             "inkFile",
             "topic_ids",
             "topicIds",
+            "created",
+            "utc_offset_minutes",
+            "utcOffsetMinutes",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -106,6 +121,8 @@ impl<'de> serde::Deserialize<'de> for Anchor {
             NoteId,
             InkFile,
             TopicIds,
+            Created,
+            UtcOffsetMinutes,
             __SkipField__,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
@@ -138,6 +155,8 @@ impl<'de> serde::Deserialize<'de> for Anchor {
                             "noteId" | "note_id" => Ok(GeneratedField::NoteId),
                             "inkFile" | "ink_file" => Ok(GeneratedField::InkFile),
                             "topicIds" | "topic_ids" => Ok(GeneratedField::TopicIds),
+                            "created" => Ok(GeneratedField::Created),
+                            "utcOffsetMinutes" | "utc_offset_minutes" => Ok(GeneratedField::UtcOffsetMinutes),
                             _ => Ok(GeneratedField::__SkipField__),
                         }
                     }
@@ -167,6 +186,8 @@ impl<'de> serde::Deserialize<'de> for Anchor {
                 let mut note_id__ = None;
                 let mut ink_file__ = None;
                 let mut topic_ids__ = None;
+                let mut created__ = None;
+                let mut utc_offset_minutes__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::AnchorId => {
@@ -229,6 +250,20 @@ impl<'de> serde::Deserialize<'de> for Anchor {
                             }
                             topic_ids__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::Created => {
+                            if created__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("created"));
+                            }
+                            created__ = map_.next_value()?;
+                        }
+                        GeneratedField::UtcOffsetMinutes => {
+                            if utc_offset_minutes__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("utcOffsetMinutes"));
+                            }
+                            utc_offset_minutes__ = 
+                                map_.next_value::<::std::option::Option<::pbjson::private::NumberDeserialize<_>>>()?.map(|x| x.0)
+                            ;
+                        }
                         GeneratedField::__SkipField__ => {
                             let _ = map_.next_value::<serde::de::IgnoredAny>()?;
                         }
@@ -245,6 +280,8 @@ impl<'de> serde::Deserialize<'de> for Anchor {
                     note_id: note_id__.unwrap_or_default(),
                     ink_file: ink_file__.unwrap_or_default(),
                     topic_ids: topic_ids__.unwrap_or_default(),
+                    created: created__,
+                    utc_offset_minutes: utc_offset_minutes__,
                 })
             }
         }
@@ -1659,6 +1696,9 @@ impl serde::Serialize for Event {
         if self.utc_offset_minutes.is_some() {
             len += 1;
         }
+        if !self.time_zone.is_empty() {
+            len += 1;
+        }
         if self.what.is_some() {
             len += 1;
         }
@@ -1680,6 +1720,9 @@ impl serde::Serialize for Event {
         }
         if let Some(v) = self.utc_offset_minutes.as_ref() {
             struct_ser.serialize_field("utcOffsetMinutes", v)?;
+        }
+        if !self.time_zone.is_empty() {
+            struct_ser.serialize_field("timeZone", &self.time_zone)?;
         }
         if let Some(v) = self.what.as_ref() {
             match v {
@@ -1743,6 +1786,8 @@ impl<'de> serde::Deserialize<'de> for Event {
             "topicIds",
             "utc_offset_minutes",
             "utcOffsetMinutes",
+            "time_zone",
+            "timeZone",
             "answer",
             "question",
             "prediction",
@@ -1768,6 +1813,7 @@ impl<'de> serde::Deserialize<'de> for Event {
             Context,
             TopicIds,
             UtcOffsetMinutes,
+            TimeZone,
             Answer,
             Question,
             Prediction,
@@ -1809,6 +1855,7 @@ impl<'de> serde::Deserialize<'de> for Event {
                             "context" => Ok(GeneratedField::Context),
                             "topicIds" | "topic_ids" => Ok(GeneratedField::TopicIds),
                             "utcOffsetMinutes" | "utc_offset_minutes" => Ok(GeneratedField::UtcOffsetMinutes),
+                            "timeZone" | "time_zone" => Ok(GeneratedField::TimeZone),
                             "answer" => Ok(GeneratedField::Answer),
                             "question" => Ok(GeneratedField::Question),
                             "prediction" => Ok(GeneratedField::Prediction),
@@ -1847,6 +1894,7 @@ impl<'de> serde::Deserialize<'de> for Event {
                 let mut context__ = None;
                 let mut topic_ids__ = None;
                 let mut utc_offset_minutes__ = None;
+                let mut time_zone__ = None;
                 let mut what__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
@@ -1887,6 +1935,12 @@ impl<'de> serde::Deserialize<'de> for Event {
                             utc_offset_minutes__ = 
                                 map_.next_value::<::std::option::Option<::pbjson::private::NumberDeserialize<_>>>()?.map(|x| x.0)
                             ;
+                        }
+                        GeneratedField::TimeZone => {
+                            if time_zone__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("timeZone"));
+                            }
+                            time_zone__ = Some(map_.next_value()?);
                         }
                         GeneratedField::Answer => {
                             if what__.is_some() {
@@ -1991,6 +2045,7 @@ impl<'de> serde::Deserialize<'de> for Event {
                     context: context__,
                     topic_ids: topic_ids__.unwrap_or_default(),
                     utc_offset_minutes: utc_offset_minutes__,
+                    time_zone: time_zone__.unwrap_or_default(),
                     what: what__,
                 })
             }

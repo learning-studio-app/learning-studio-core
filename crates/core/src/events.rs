@@ -7,7 +7,7 @@ use learning_studio_proto::v1::Event;
 use crate::Files;
 use crate::erase::{self, Erasures};
 use crate::error::{Result, refused};
-use crate::time::{Millis, day, event_time, millis};
+use crate::time::{Millis, check_offset, day, event_time, millis};
 use crate::topics::check_id;
 
 pub const FOLDER: &str = "learner_repo/knowledge/events";
@@ -59,12 +59,7 @@ fn prepare(event: &Event, erasures: &Erasures) -> Result<Option<Prepared>> {
     if event.what.is_none() {
         return refused("the event does not say what happened");
     }
-    if event
-        .utc_offset_minutes
-        .is_some_and(|m| m.unsigned_abs() > 14 * 60)
-    {
-        return refused("the event's UTC offset is out of range");
-    }
+    check_offset(event.utc_offset_minutes)?;
     let mut event = event.clone();
     if !erasures.strip(&mut event) {
         return Ok(None);

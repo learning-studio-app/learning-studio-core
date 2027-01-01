@@ -58,6 +58,16 @@ export interface AreaBelief {
   shown: FluencyJson;
   pace: number;
   recalls: number;
+  /** Days that topics here have typically been lasting; null with too little to go on. */
+  lastingDays: number | null;
+  /** What the next shown level still takes; null at the highest. */
+  nextLevel: {
+    level: FluencyJson;
+    answers: number;
+    topics: number;
+    recalls: number;
+    right: number;
+  } | null;
   reasons: ReasonJson[];
 }
 
@@ -183,11 +193,24 @@ export interface Teach {
     foldExplanation: boolean;
     dropOneMoreCheck: boolean;
     showBridge: boolean;
+    askAgain: boolean;
   };
   /** The closing line of a refresher run on a topic. */
   closing(args: Moment & { topicId: string }): Line | null;
   lostMe(args: Moment): { line: Line; kind: string } | null;
   recap(args: Moment): Line | null;
+  /** Never answered first, then longest ago. A refresher asks the first one to three. */
+  checkOrder(args: Moment & { checks: string[] }): string[];
+  /**
+   * The `editPage` calls, in order, that bring a topic's page up to date after an answer or a
+   * refresher; `line` is what was just said. `createPage` first when there is none.
+   */
+  pageChanges(args: Moment & { topicId: string; line?: Line | null }): {
+    section: string;
+    oldText: string;
+    newText: string;
+    evidence: string[];
+  }[];
 }
 
 export interface ContextRequest {
@@ -328,6 +351,8 @@ export interface Core {
   /** Changes the page and appends the `PageEdit` event, which is returned. */
   editPage(edit: PageEditRequest): EventJson;
   mergePages(base: string, ours: string, theirs: string): string;
+  /** Leaves out a copy from before the page was erased; null when both are. */
+  mergePages(base: string, ours: string, theirs: string, id: string): string | null;
   writeIndex(): void;
 
   createNote(note: {
@@ -342,6 +367,7 @@ export interface Core {
   readNote(id: string): Note | null;
 
   readAnchors(source: string): Records<AnchorJson>;
+  /** Give a new anchor `created` and `utcOffsetMinutes`; later puts keep them. */
   putAnchor(source: string, anchor: AnchorJson): void;
   removeAnchor(source: string, anchorId: string): void;
   findAnchor(anchor: AnchorJson, text: string, version: string): Place;

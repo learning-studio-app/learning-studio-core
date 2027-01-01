@@ -8,10 +8,13 @@ use crate::Files;
 use crate::erase::Erasures;
 use crate::error::{Result, refused};
 use crate::events::Records;
+use crate::time::check_offset;
 use crate::topics::{Table, check_id};
 
 pub const FOLDER: &str = "learner_repo/notes/anchors";
 
+/// `created` and `utcOffsetMinutes` are not listed, so an update that leaves them out
+/// keeps them, as it keeps a newer version's fields.
 const ANCHORS: Table = Table {
     id: ["anchorId", "anchor_id"],
     known: &[
@@ -47,7 +50,9 @@ pub fn read(files: &dyn Files, source: &str) -> Result<Records<Anchor>> {
     Ok(parse(&files.read(&path(source)?)?.unwrap_or_default()))
 }
 
+/// The host sets `created` and `utc_offset_minutes` on a new anchor.
 pub fn put(files: &mut dyn Files, source: &str, anchor: &Anchor) -> Result<()> {
+    check_offset(anchor.utc_offset_minutes)?;
     let path = path(source)?;
     // Some disks ignore case, so such a pair would be one file.
     let clash = |other: &String| *other != path && other.to_lowercase() == path.to_lowercase();

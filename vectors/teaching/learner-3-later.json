@@ -837,7 +837,8 @@
    },
    "lines": [],
    "expect": {
-    "showBridge": true
+    "showBridge": true,
+    "askAgain": true
    }
   },
   {
@@ -877,7 +878,8 @@
     "V2"
    ],
    "expect": {
-    "showBridge": false
+    "showBridge": true,
+    "askAgain": false
    }
   }
  ]
