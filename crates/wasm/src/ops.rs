@@ -3,7 +3,10 @@
 use learning_studio_core::anchors::{self, Place};
 use learning_studio_core::context::{self, Limits, Request, Share};
 use learning_studio_core::files::MemoryFiles;
-use learning_studio_core::proto::{Anchor, Context, Event, NudgeKind, Topic, event::What};
+use learning_studio_core::pages::Page;
+use learning_studio_core::proto::{
+    Anchor, Context, Event, NudgeKind, PageEdit, Topic, event::What,
+};
 use learning_studio_core::rules::teach::{Line, Moment};
 use learning_studio_core::rules::{self, History, Params};
 use learning_studio_core::search::{Index, Kind};
@@ -95,6 +98,15 @@ struct Changes {
     moment: Moment,
     topic_id: String,
     line: Option<Line>,
+}
+
+#[derive(Deserialize)]
+struct Proposal {
+    #[serde(flatten)]
+    moment: Moment,
+    id: String,
+    change: rules::Change,
+    event: Event,
 }
 
 #[derive(Deserialize)]
@@ -205,14 +217,33 @@ fn edit_page(files: &mut dyn Files, edit: Edit) -> Result<Value> {
         &edit.evidence,
         &known,
     )?;
-    let mut event = edit.event;
-    if edit.id != pages::ABOUT_ME {
-        event.topic_ids = vec![edit.id.clone()];
+    append_edit(files, &edit.id, &page, change, edit.event)
+}
+
+fn propose(files: &mut dyn Files, proposal: Proposal) -> Result<Value> {
+    let mut page = existing_page(files, &proposal.id)?;
+    let (events, topics) = knowledge(files)?;
+    let history = History::new(&events, &topics, &Params::default());
+    let change = rules::propose_edit(&history, &proposal.moment, &mut page, &proposal.change)?;
+    let mut event = proposal.event;
+    event.context = Some(proposal.moment.lesson);
+    append_edit(files, &proposal.id, &page, change, event)
+}
+
+fn append_edit(
+    files: &mut dyn Files,
+    id: &str,
+    page: &Page,
+    change: PageEdit,
+    mut event: Event,
+) -> Result<Value> {
+    if id != pages::ABOUT_ME {
+        event.topic_ids = vec![id.to_string()];
     }
     event.what = Some(What::PageEdit(change));
     // A bad envelope must be refused before the page changes.
     events::append(&mut MemoryFiles::default(), &event)?;
-    pages::save(files, &edit.id, &page)?;
+    pages::save(files, id, page)?;
     events::append(files, &event)?;
     json::value(event)
 }
@@ -375,6 +406,7 @@ pub fn call(
                 .collect()
         }
         "editPage" => edit_page(files, args(input)?)?,
+        "proposeEdit" => propose(files, args(input)?)?,
         "mergePages" => {
             let a: Versions = args(input)?;
             match a.id {

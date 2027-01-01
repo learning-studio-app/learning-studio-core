@@ -8,12 +8,15 @@ pub enum Error {
     Refused(String),
     /// A file could not be read or written.
     Files(String),
+    /// The place synced with could not be reached or would not take the change. Nothing was
+    /// lost: a later sync goes on from here.
+    Remote(String),
 }
 
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Error::Refused(why) | Error::Files(why) => f.write_str(why),
+            Error::Refused(why) | Error::Files(why) | Error::Remote(why) => f.write_str(why),
         }
     }
 }

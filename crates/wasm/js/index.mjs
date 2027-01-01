@@ -82,6 +82,7 @@ export function createCore(files) {
     createPage: (id, name, area) => call('createPage', { id, name, area }),
     pageSentences: (id) => call('pageSentences', { id }),
     editPage: (edit) => call('editPage', edit),
+    proposeEdit: (proposal) => call('proposeEdit', proposal),
     mergePages: (base, ours, theirs, id) => call('mergePages', { base, ours, theirs, id }),
     writeIndex: () => void call('writeIndex'),
 

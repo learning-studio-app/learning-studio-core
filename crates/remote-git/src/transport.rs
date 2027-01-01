@@ -1,0 +1,206 @@
+//! Git over HTTPS for libgit2 without OpenSSL or curl: libgit2 speaks the protocol,
+//! `ureq` with rustls carries it.
+//!
+//! The transport has its own scheme (see [`address`]), so it replaces nothing of
+//! libgit2's. Use anonymous remotes with it: the scheme must not end up in a repository's
+//! config, where other clients would read it.
+
+use std::io::{self, Read};
+use std::sync::OnceLock;
+use std::time::Duration;
+
+use base64::prelude::{BASE64_STANDARD, Engine};
+use git2::transport::{
+    Service, SmartSubtransport, SmartSubtransportStreamWithContext, Transport, TransportContext,
+};
+use git2::{Cred, CredentialType, Error, ErrorClass, ErrorCode, RemoteCallbacks};
+use ureq::http::{HeaderValue, Request, Uri, header};
+use ureq::tls::{RootCerts, TlsConfig};
+use ureq::{Agent, BodyReader};
+
+const PREFIX: &str = "studio+";
+
+/// The address to give an anonymous remote for the repository at `url`. Only HTTPS is
+/// accepted, and plain HTTP on this machine. No user, password, query or fragment.
+pub fn address(url: &str) -> Result<String, Error> {
+    let refuse = |why| Err(Error::new(ErrorCode::Invalid, ErrorClass::Net, why));
+    let Ok(uri) = url.parse::<Uri>() else {
+        return refuse("not a web address");
+    };
+    let Some(authority) = uri.authority() else {
+        return refuse("not a web address");
+    };
+    if authority.as_str().contains('@') || uri.query().is_some() || url.contains('#') {
+        return refuse("the address must not carry a user, password, query or fragment");
+    }
+    let local = matches!(authority.host(), "127.0.0.1" | "localhost" | "[::1]");
+    match uri.scheme_str() {
+        Some("https") => {}
+        Some("http") if local => {}
+        _ => return refuse("only https addresses are accepted"),
+    }
+    register()?;
+    Ok(format!("{PREFIX}{}", url.trim_end_matches('/')))
+}
+
+/// Callbacks for one fetch or push. `token` is asked before each request, and what it
+/// returns goes only to the host of the address: redirects are never followed.
+pub fn callbacks<'a>(mut token: impl FnMut() -> Option<String> + 'a) -> RemoteCallbacks<'a> {
+    let mut callbacks = RemoteCallbacks::new();
+    callbacks.credentials(move |_, _, _| match token() {
+        // The name GitHub wants beside a token; others ignore it.
+        Some(token) => Cred::userpass_plaintext("x-access-token", &token),
+        None => Err(Error::from_str("no token")),
+    });
+    callbacks
+}
+
+fn register() -> Result<(), Error> {
+    static REGISTERED: OnceLock<Result<(), Error>> = OnceLock::new();
+    let registered = REGISTERED.get_or_init(|| {
+        ["https", "http"].iter().try_for_each(|scheme| {
+            // SAFETY: registration is not thread safe in libgit2; `OnceLock` runs ours
+            // once, before any remote of these schemes can exist.
+            unsafe {
+                git2::transport::register(&format!("{PREFIX}{scheme}"), |remote| {
+                    Transport::smart_rpc_with_context(remote, Http)
+                })
+            }
+        })
+    });
+    match registered {
+        Ok(()) => Ok(()),
+        Err(error) => Err(Error::new(error.code(), error.class(), error.message())),
+    }
+}
+
+struct Http;
+
+impl SmartSubtransport<Exchange> for Http {
+    fn action(&self, url: &str, service: Service) -> Result<Exchange, Error> {
+        let url = url.strip_prefix(PREFIX).unwrap_or(url);
+        // The remote's address may have been written by hand: check it again.
+        address(url)?;
+        Ok(Exchange {
+            url: url.trim_end_matches('/').to_owned(),
+            service,
+            body: Vec::new(),
+            answer: None,
+        })
+    }
+
+    fn close(&self) -> Result<(), Error> {
+        Ok(())
+    }
+}
+
+/// One request and its answer: what libgit2 writes is sent when it first reads.
+struct Exchange {
+    url: String,
+    service: Service,
+    body: Vec<u8>,
+    answer: Option<BodyReader<'static>>,
+}
+
+impl SmartSubtransportStreamWithContext for Exchange {
+    fn read_with_context(
+        &mut self,
+        buf: &mut [u8],
+        context: &mut TransportContext<'_>,
+    ) -> io::Result<usize> {
+        if self.answer.is_none() {
+            self.answer = Some(self.send(context)?);
+        }
+        match &mut self.answer {
+            Some(answer) => answer.read(buf),
+            None => Ok(0),
+        }
+    }
+
+    fn write_all_with_context(
+        &mut self,
+        buf: &[u8],
+        _: &mut TransportContext<'_>,
+    ) -> io::Result<()> {
+        self.body.extend_from_slice(buf);
+        Ok(())
+    }
+}
+
+impl Exchange {
+    fn send(&mut self, context: &mut TransportContext<'_>) -> io::Result<BodyReader<'static>> {
+        let (name, listing) = match self.service {
+            Service::UploadPackLs => ("git-upload-pack", true),
+            Service::UploadPack => ("git-upload-pack", false),
+            Service::ReceivePackLs => ("git-receive-pack", true),
+            Service::ReceivePack => ("git-receive-pack", false),
+        };
+        let request = if listing {
+            Request::get(format!("{}/info/refs?service={name}", self.url))
+        } else {
+            Request::post(format!("{}/{name}", self.url))
+                .header(
+                    header::CONTENT_TYPE,
+                    format!("application/x-{name}-request"),
+                )
+                .header(header::ACCEPT, format!("application/x-{name}-result"))
+        };
+        let mut request = request
+            .header(header::USER_AGENT, "git/2.0 (learning-studio)")
+            .body(std::mem::take(&mut self.body))
+            .map_err(io::Error::other)?;
+
+        // No token is not an error here: a public repository can be read without one.
+        let credential = context
+            .credentials(&self.url, None, CredentialType::USER_PASS_PLAINTEXT)
+            .ok()
+            .flatten();
+        if let Some((user, token)) = credential.as_ref().and_then(Cred::userpass) {
+            let pair = [user, b":", token].concat();
+            let mut value =
+                HeaderValue::from_str(&format!("Basic {}", BASE64_STANDARD.encode(pair)))
+                    .map_err(io::Error::other)?;
+            value.set_sensitive(true);
+            request.headers_mut().insert(header::AUTHORIZATION, value);
+        }
+
+        let agent = agent(&self.url);
+        let response = if listing {
+            let (parts, _) = request.into_parts();
+            agent.run(Request::from_parts(parts, ()))
+        } else {
+            agent.run(request)
+        }
+        .map_err(|error| io::Error::other(format!("cannot reach the server: {error}")))?;
+
+        match response.status().as_u16() {
+            200 => Ok(response.into_body().into_reader()),
+            401 | 403 => Err(io::Error::other("the server refused the token")),
+            300..=399 => Err(io::Error::other(
+                "the server redirected, which is refused: use the repository's own address",
+            )),
+            status => Err(io::Error::other(format!("the server answered {status}"))),
+        }
+    }
+}
+
+fn agent(url: &str) -> Agent {
+    // The system's trust store, so a work or school proxy's certificate is honoured.
+    // On Android it needs the app's Java context first, so the bundled roots are used.
+    let roots = if cfg!(target_os = "android") {
+        RootCerts::WebPki
+    } else {
+        RootCerts::PlatformVerifier
+    };
+    let mut config = Agent::config_builder()
+        .tls_config(TlsConfig::builder().root_certs(roots).build())
+        .max_redirects(0)
+        .http_status_as_error(false)
+        .timeout_connect(Some(Duration::from_secs(30)))
+        .timeout_recv_response(Some(Duration::from_secs(120)));
+    // Plain HTTP is only for this machine: a proxy would see the token.
+    if url.starts_with("http:") {
+        config = config.proxy(None);
+    }
+    config.build().new_agent()
+}

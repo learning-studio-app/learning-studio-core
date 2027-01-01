@@ -3,7 +3,7 @@
 use learning_studio_core::context;
 use learning_studio_core::pages::Page;
 use learning_studio_core::proto::{Event, Fluency, Topic, event::What};
-use learning_studio_core::rules::{History, Params, page_changes, teach};
+use learning_studio_core::rules::{Change, History, Params, page_changes, propose_edit, teach};
 use learning_studio_core::time::{DAY, timestamp};
 use serde::Deserialize;
 use serde_json::Value;
@@ -287,4 +287,63 @@ fn checks_are_asked_never_answered_first() {
     let history = History::new(&log, &[], &Params::default());
     let checks: Vec<String> = ["a", "b", "c"].map(String::from).to_vec();
     assert_eq!(teach::check_order(&history, &checks), ["c", "b", "a"]);
+}
+
+#[test]
+fn a_model_may_propose_two_sentences_about_what_happened_in_the_lesson() {
+    let lesson = serde_json::json!({"lectureId": "L01"});
+    let moment = teach::Moment {
+        lesson: serde_json::from_value(lesson.clone()).unwrap(),
+        lesson_topics: vec!["t".into()],
+        now: 5000,
+        ..Default::default()
+    };
+    let answer = |id: &str, topic: &str, lecture: &str| {
+        let body = serde_json::json!({
+            "topicIds": [topic], "context": {"lectureId": lecture}, "answer": {"checkId": "c"},
+        });
+        event(id, 1000, body)
+    };
+    let mut log = vec![
+        answer("a", "t", "L01"),
+        answer("other-topic", "u", "L01"),
+        answer("other-lesson", "t", "L02"),
+    ];
+    let mut page = Page::parse("---\nid: t\n---\n");
+    let mut propose = |log: &mut Vec<Event>, text: &str, cited: &str| {
+        let change = Change {
+            new_text: text.into(),
+            evidence: vec![cited.into()],
+            ..Default::default()
+        };
+        let history = History::new(log, &[], &Params::default());
+        let edit = propose_edit(&history, &moment, &mut page, &change)?;
+        let body = serde_json::json!({"context": lesson});
+        let mut made = event(&format!("p{}", log.len()), 2000, body);
+        made.what = Some(What::PageEdit(edit));
+        log.push(made);
+        Ok::<_, learning_studio_core::Error>(())
+    };
+    for (text, cited) in [
+        ("Saw it on 1 Jan.", "other-topic"),
+        ("Saw it on 1 Jan.", "other-lesson"),
+        ("See https://a.example on 1 Jan.", "a"),
+        ("Ran `x` on 1 Jan.", "a"),
+        ("Wrote @@ on 1 Jan.", "a"),
+        (
+            "Right first time on 2 different days, the last on 1 Jan.",
+            "a",
+        ),
+        ("", "a"),
+    ] {
+        assert!(propose(&mut log, text, cited).is_err(), "{text} {cited}");
+    }
+    // A fixed sentence does not use up the lesson's two.
+    let body = serde_json::json!({"context": lesson, "pageEdit": {
+        "pageId": "t", "newText": "Wrong when sure on 1 Jan and 2 Jan.",
+    }});
+    log.push(event("fixed", 1500, body));
+    propose(&mut log, "Drew the shapes once on 1 Jan.", "a").unwrap();
+    propose(&mut log, "Named the rows once on 1 Jan.", "a").unwrap();
+    assert!(propose(&mut log, "Asked about columns once on 1 Jan.", "a").is_err());
 }

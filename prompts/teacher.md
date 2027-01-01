@@ -84,13 +84,18 @@ explaining, stepping back, a worked example), start with that kind.
 ## Writing on a topic page
 
 Only when the host says page writing is open (the end of a lesson), and at
-most twice. Use `edit_page(page, section, old_text, new_text, evidence)`.
+most twice. Ask for a change the way the host gives you (a tool, or a line it
+describes). A change names the page (one of this lesson's topics), the new
+sentence, the events it comes from, and, to replace one of your sentences, the
+old one and its section. You cannot remove a sentence. The app writes its own
+sentences about a return, a mix-up, what helped and what settled; do not
+repeat them. No links or code.
 
 A teacher sentence:
 
 - says one thing that happened or one thing that helped, in the past tense;
 - has a date or a count;
-- cites at least one event id from this lesson in `evidence`;
+- cites at least one event id, from this lesson and about that topic;
 - is under 140 characters and one line;
 - never states a level or a trait, and contains no advice to the learner.
 
@@ -100,10 +105,9 @@ Good: "Mixed up rows and columns of the Jacobian twice when sure, on 20 and
 Not allowed: "Weak at linear algebra." "Is a fast learner." "Should review
 more often." "Knows this well."
 
-When a topic has come back, consolidate: replace the older sentences with at
-most three that say what holds now. A page has at most twelve teacher
-sentences; replace, do not add, when it is full. Never change or remove the
-learner's own text, and never reword a sentence the learner has edited.
+A page has at most twelve teacher sentences; replace, do not add, when it is
+full. Never change or remove the learner's own text, and never reword a
+sentence the learner has edited.
 
 If you have nothing with evidence to write, write nothing.
 

@@ -350,6 +350,18 @@ export interface Core {
   pageSentences(id: string): Sentence[];
   /** Changes the page and appends the `PageEdit` event, which is returned. */
   editPage(edit: PageEditRequest): EventJson;
+  /**
+   * A sentence a model proposes, for the page of one of `lessonTopics`, citing this lesson's
+   * events on that topic. At most two are kept per lesson; refusals say why in plain words.
+   */
+  proposeEdit(
+    proposal: Moment & {
+      id: string;
+      change: { section?: string; oldText?: string; newText: string; evidence: string[] };
+      /** The new event's id, time and source; its context is the lesson. */
+      event: EventJson;
+    },
+  ): EventJson;
   mergePages(base: string, ours: string, theirs: string): string;
   /** Leaves out a copy from before the page was erased; null when both are. */
   mergePages(base: string, ours: string, theirs: string, id: string): string | null;

@@ -41,6 +41,7 @@ learner_repo/
   notes/anchors/<source>.jsonl
 local/beliefs.json
 local/index.sqlite
+local/sync/                             what sync remembers; see Sync
 ```
 
 ## Erasing (`erase.rs`)
@@ -179,6 +180,54 @@ only in file names, next to the full time.
 SQLite with FTS5, built from the files, safe to delete. It covers pages, notes, highlights
 and questions. Labels and "also called" count. A file is indexed again when its text changes.
 
+## Sync (`sync/`, `crates/remote-git`)
+
+The learner's files stay plain files on each device. Sync is a layer on top that keeps the
+device and one place they own the same. The merge is in the core, so the app and the plugin
+merge alike; only the host and the `Remote` differ.
+
+- **What leaves the device** is decided by path (`sync::synced`): the known kinds of file under
+  `learner_repo/` (`knowledge/`, `notes/`, `state/`, `overlays/`, `conversations/` unless
+  switched off, `papers/*/paper.json` and `code/`, `propositions/standalone.jsonl`). `local/`,
+  hidden files and unknown files never do, and the place's other files are left as they are.
+- **`Remote`** has two operations: read the files at a version, and publish changes only if the
+  place is still at that version. A lost race is merged again. A folder or a drive can
+  implement it, as can a relay for the web.
+- **Base.** `local/sync/base/` holds what the place had when the device last agreed with it. It
+  tells which side changed a file. It is dropped for another place. A side with no synced files
+  never deletes the other's.
+
+When both sides changed a file:
+
+| File | Result |
+|---|---|
+| events, `topics.jsonl`, anchors | Lines from both. A line one side removed or rewrote stays so. |
+| `erased.jsonl` | Union, then `erase::sweep` over the result. |
+| pages, notes | `pages::merge` with the base; where both changed a passage, both stay. |
+| handwriting, pictures | Ours keeps the name; theirs is added as `name.<hash>.ext`. |
+| `wiki/index.md` | Made again from the pages. |
+| anything else | The host's `Resolve` decides; by default ours stays and theirs is copied to `local/sync/conflicts/`, which is reported. |
+
+A file removed on one side and changed on the other is kept. Course progress
+(`state/*/learner_state.json` with `gap_journal.jsonl`) is the host's: it should replay both
+journals in `Resolve`, which is given all three trees.
+
+**Interrupted sync.** The order per file is: write the device's file, then its base; send last.
+Cut off anywhere, the next sync finishes. A file the host changed while sync ran is not
+overwritten. The host should still not write between sync's read and write of a file: run
+both on one thread or behind one lock.
+
+**Git** (`GitRemote`, native only). libgit2, with HTTPS carried by `ureq` and rustls, so no
+OpenSSL or curl. The device keeps a bare copy in a folder under `local/`; a lock makes one
+sync at a time use it, clears lock files a dead process left, and a broken copy is made again.
+Commits are ordinary ones on `main` with no learner text in messages, and entries it does not
+sync (ignore file, submodules) stay. Only `https` (and `http` to this machine, for tests), no
+redirects, and the token is asked of the host before each request and never written. The
+system's certificate store is trusted, except on Android, where bundled roots are used.
+
+Not here: whether the repository is private (the host asks GitHub before each sync), and
+clearing its history.
+
 ## Teaching with it (`rules/teach.rs`)
 
 The decisions of R30 U1–U9 in the app's spec, so that the app and the plugin make them alike.
@@ -222,6 +271,12 @@ fixed and in English, under "What I've seen": after a return, how it went (V1–
 it recurs and what helped, and all older teacher sentences go; otherwise the mix-up, or for a solid
 topic right unaided on two days, that it settled, each replacing its own kind. A full page gives up
 its oldest. Nothing is written while paused.
+
+**A model's sentences** (`propose_edit`, one check for app and plugin). The page is one of the
+lesson's topics, the cited events are the learner's activity on that topic in this lesson, there
+are no links or code, and nothing is removed or worded like a fixed sentence. Two are kept per
+lesson, counted from its `PageEdit` events, fixed sentences left out. `Page::edit` then applies
+its own rules.
 
 **How long it lasts.** A subject's `lasting_days` is the median, over its topics recalled on a
 later day, of the days until recall falls to 0.80; none below 8 spaced recalls on 3 topics.

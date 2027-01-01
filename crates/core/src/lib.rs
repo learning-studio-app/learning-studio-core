@@ -11,6 +11,7 @@ pub mod pages;
 pub mod rules;
 #[cfg(feature = "search")]
 pub mod search;
+pub mod sync;
 pub mod time;
 pub mod topics;
 

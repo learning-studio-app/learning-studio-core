@@ -39,6 +39,7 @@ impl Core {
                 let code = match error {
                     Error::Refused(_) => "refused",
                     Error::Files(_) => "files",
+                    Error::Remote(_) => "remote",
                 };
                 let thrown = serde_json::json!({ "code": code, "message": error.to_string() });
                 JsValue::from_str(&thrown.to_string())

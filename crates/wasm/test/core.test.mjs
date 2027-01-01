@@ -293,6 +293,17 @@ test('a mix-up is written on the page, and an erased page stays gone', () => {
   assert.deepEqual(core.teach.pageChanges({ ...moment, topicId: 'rows' }), []);
   assert.deepEqual(core.teach.checkOrder({ ...moment, checks: ['q', 'r'] }), ['q', 'r']);
 
+  const proposal = {
+    ...moment,
+    lessonTopics: ['rows'],
+    id: 'rows',
+    change: { newText: 'Said rows for columns twice on 2 Jan.', evidence: ['e2'] },
+    event: { eventId: 'm1', at: '2027-01-02T11:00:00Z' },
+  };
+  assert.throws(() => core.proposeEdit(proposal), /this lesson/);
+  core.appendEvents([{ ...sure('e3', '2027-01-02T10:30:00Z'), context: moment.lesson }]);
+  proposal.change.evidence = ['e3'];
+  assert.equal(core.proposeEdit(proposal).context.lectureId, 'l1');
   const old = core.loadPage('rows').text;
   core.eraseTopic('rows', moment.now);
   assert.equal(core.mergePages('', old, old, 'rows'), null);

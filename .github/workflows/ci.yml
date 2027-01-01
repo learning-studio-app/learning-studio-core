@@ -49,6 +49,31 @@ jobs:
       - run: tools/build-wasm.sh
       - run: node --test crates/wasm/test/*.mjs
 
+  ios:
+    name: Git sync on Apple
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal --target aarch64-apple-ios,aarch64-apple-ios-sim
+          rustup default "$RUST_VERSION"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: cargo-${{ runner.os }}-
+      - run: cargo test --locked -p learning-studio-remote-git
+      # Linking the test programs shows that the C libraries and system frameworks resolve.
+      - run: cargo test --locked --no-run -p learning-studio-remote-git --target aarch64-apple-ios
+      - run: cargo test --locked --no-run -p learning-studio-remote-git --target aarch64-apple-ios-sim
+
   generated:
     name: Generated code matches proto
     runs-on: ubuntu-24.04

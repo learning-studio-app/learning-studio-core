@@ -1,18 +1,27 @@
 //! The fixed sentences the teacher writes on a topic page (R30.6 of the app's spec), and
-//! which of its older ones they replace. The pages are shared, so the words are too.
+//! which of its older ones they replace. The pages are shared, so the words are too. A model
+//! may propose a few of its own, checked here for every host.
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use super::history::{History, Step, Track};
+use super::same_lesson;
 use super::teach::{Line, LineId, Moment};
 use crate::context::Today;
+use crate::error::{Result, refused};
 use crate::pages::{MAX_TEACHER_SENTENCES, Page};
-use crate::proto::{Event, TopicState, event::What};
+use crate::proto::{Event, PageEdit, TopicState, event::What};
 
 /// The section the teacher writes in.
 pub const SECTION: &str = "What I've seen";
+
+/// A model's sentences kept from one lesson (R30.10 of the app's spec).
+pub const MAX_PROPOSED_PER_LESSON: usize = 2;
+
+/// Links, code and the line format a host asks in.
+const NOT_IN_A_SENTENCE: [&str; 7] = ["://", "www.", "](", "<a ", "`", "~~~", "@@"];
 
 const RETURNED: &str = "Came back after ";
 const MIXED_UP: &str = "Wrong when sure on ";
@@ -20,8 +29,8 @@ const HELPED: &str = " was followed by a right answer ";
 const SETTLED: &str = "Right first time on ";
 
 /// One `edit_page` to make.
-#[derive(Debug, Clone, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
 pub struct Change {
     pub section: String,
     /// Empty to add a sentence.
@@ -250,4 +259,75 @@ pub fn page_changes(
         });
     }
     changes
+}
+
+/// Whether the words are one of the kinds above, which the app writes itself.
+fn is_fixed(text: &str) -> bool {
+    [RETURNED, MIXED_UP, SETTLED]
+        .iter()
+        .any(|kind| text.starts_with(kind))
+        || text.contains(HELPED)
+}
+
+/// Makes a model's change to the page of one of this lesson's topics, if the rules allow it.
+/// The caller appends the returned edit with the lesson as its context, which is how the
+/// next call counts it. `Page::edit` keeps the learner's words, levels and length.
+pub fn propose_edit(
+    history: &History,
+    moment: &Moment,
+    page: &mut Page,
+    change: &Change,
+) -> Result<PageEdit> {
+    if moment.paused {
+        return refused("the learner has paused what the teacher knows");
+    }
+    let id = page.id().unwrap_or_default();
+    if !moment.lesson_topics.contains(&id) {
+        return refused("write only on the pages of this lesson's topics");
+    }
+    let new = change.new_text.trim();
+    let lower = new.to_lowercase();
+    if new.is_empty() {
+        return refused("write a sentence; only the app takes sentences away");
+    }
+    if NOT_IN_A_SENTENCE.iter().any(|part| lower.contains(part)) {
+        return refused("no links or code");
+    }
+    if is_fixed(new) {
+        return refused("the app writes that sentence itself");
+    }
+
+    let here = |e: &Event| same_lesson(e.context.as_ref(), &moment.lesson);
+    let cites = |cited: &String| {
+        history.events().any(|(_, e)| {
+            e.event_id == *cited
+                && here(e)
+                && e.topic_ids.contains(&id)
+                && matches!(
+                    e.what,
+                    Some(What::Answer(_) | What::Help(_) | What::Question(_))
+                        | Some(What::Prediction(_) | What::Explanation(_) | What::Exercise(_))
+                )
+        })
+    };
+    if change.evidence.is_empty() || !change.evidence.iter().all(cites) {
+        return refused("cite what the learner did on this topic in this lesson");
+    }
+    let kept = history.events().filter(|(_, e)| {
+        let proposed = matches!(&e.what, Some(What::PageEdit(edit))
+            if !edit.new_text.is_empty() && !is_fixed(&edit.new_text));
+        proposed && here(e)
+    });
+    if kept.count() >= MAX_PROPOSED_PER_LESSON {
+        return refused(format!(
+            "this lesson already has its {MAX_PROPOSED_PER_LESSON} sentences"
+        ));
+    }
+
+    let section = match change.section.trim() {
+        "" => SECTION,
+        named => named,
+    };
+    let known: Vec<Event> = history.events().map(|(_, e)| e.clone()).collect();
+    page.edit(section, &change.old_text, new, &change.evidence, &known)
 }

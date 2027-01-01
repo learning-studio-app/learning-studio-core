@@ -21,7 +21,7 @@ pub use nudges::allowed_nudge;
 pub use params::Params;
 pub use refreshers::{Proposal, backlog, offer_refresher, propose_refreshers};
 pub use returning::{Returning, Verdict, returning};
-pub use sentences::{Change, SECTION, page_changes};
+pub use sentences::{Change, MAX_PROPOSED_PER_LESSON, SECTION, page_changes, propose_edit};
 
 use crate::proto::{Context, Reason};
 
