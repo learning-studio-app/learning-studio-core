@@ -140,8 +140,27 @@ fn an_erased_topic_leaves_the_index() {
     pages::create(&mut files, "cols", "Column space", "").unwrap();
     let mut index = Index::in_memory().unwrap();
     index.update(&files).unwrap();
-    let erased = index.erase_topic(&mut files, "rows").unwrap();
+    let erased = index
+        .erase_topic(&mut files, "rows", 1_800_000_000_000)
+        .unwrap();
     assert_eq!(erased.removed_files, [ROWS]);
     assert!(ids(&index, "spanned", &[]).is_empty());
     assert_eq!(ids(&index, "column", &[]), ["cols"]);
+}
+
+#[test]
+fn a_question_that_came_back_is_not_searchable() {
+    let mut files = repo();
+    let log = "learner_repo/knowledge/events/2027-01.jsonl";
+    let asked = "{\"eventId\":\"q2\",\"at\":\"2027-01-01T00:00:00Z\",\"topicIds\":[\"rows\"],\"question\":{\"text\":\"kernel?\"}}\n";
+    files.write(log, asked).unwrap();
+    let mut index = Index::in_memory().unwrap();
+    index.update(&files).unwrap();
+    assert_eq!(ids(&index, "kernel", &[]), ["q2"]);
+    index
+        .erase_topic(&mut files, "rows", 1_800_000_000_000)
+        .unwrap();
+    files.write(log, asked).unwrap();
+    index.update(&files).unwrap();
+    assert!(ids(&index, "kernel", &[]).is_empty());
 }

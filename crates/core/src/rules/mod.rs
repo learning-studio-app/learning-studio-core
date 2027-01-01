@@ -11,7 +11,8 @@ mod params;
 mod refreshers;
 mod returning;
 
-pub use beliefs::{AreaBelief, Beliefs, MixUp, WhatHelps, beliefs, expected_recall};
+pub use beliefs::{AreaBelief, Beliefs, MixUp, VERSION, WhatHelps, beliefs, expected_recall};
+pub use history::History;
 pub use nudges::allowed_nudge;
 pub use params::Params;
 pub use refreshers::{Proposal, backlog, offer_refresher, propose_refreshers};

@@ -1,12 +1,13 @@
 //! Layer 1: what happened, one event per line in a file per month.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use learning_studio_proto::v1::Event;
 
 use crate::Files;
+use crate::erase::{self, Erasures};
 use crate::error::{Result, refused};
-use crate::time::{Millis, day, event_time};
+use crate::time::{Millis, day, event_time, millis};
 use crate::topics::check_id;
 
 pub const FOLDER: &str = "learner_repo/knowledge/events";
@@ -40,36 +41,104 @@ pub(crate) fn append_line(files: &mut dyn Files, path: &str, line: &str) -> Resu
     files.append(path, &format!("{start}{line}\n"))
 }
 
-/// Appends the event to its month's file.
-pub fn append(files: &mut dyn Files, event: &Event) -> Result<()> {
+struct Prepared {
+    path: String,
+    id: String,
+    line: String,
+}
+
+/// An event ready to write, or `None` when all of it has been erased.
+fn prepare(event: &Event, erasures: &Erasures) -> Result<Option<Prepared>> {
     check_id(&event.event_id)?;
     let Some(at) = event_time(event) else {
         return refused("the event has no time");
     };
-    let (year, month, _) = date(at);
-    if !(1970..=9999).contains(&year) {
+    if !(1970..=9999).contains(&date(at).0) {
         return refused("the event's time is out of range");
     }
     if event.what.is_none() {
         return refused("the event does not say what happened");
     }
-    let Ok(line) = serde_json::to_string(event) else {
+    let mut event = event.clone();
+    if !erasures.strip(&mut event) {
+        return Ok(None);
+    }
+    let Ok(line) = serde_json::to_string(&event) else {
         return refused("the event can't be written as JSON");
     };
-    append_line(
-        files,
-        &format!("{FOLDER}/{year:04}-{month:02}.jsonl"),
-        &line,
-    )
+    Ok(Some(Prepared {
+        path: month_file(at),
+        id: event.event_id,
+        line,
+    }))
 }
 
-/// The events of one file's text, sorted by id, one per id.
+fn month_file(at: Millis) -> String {
+    let (year, month, _) = date(at);
+    format!("{FOLDER}/{year:04}-{month:02}.jsonl")
+}
+
+/// Appends the event to its month's file without reading that file. What was erased is
+/// silently not written.
+pub fn append(files: &mut dyn Files, event: &Event) -> Result<()> {
+    let Some(Prepared { path, line, .. }) = prepare(event, &erase::erasures(files)?)? else {
+        return Ok(());
+    };
+    // The empty line keeps this one apart from a last line that lost its newline.
+    files.append(&path, &format!("\n{line}\n"))
+}
+
+/// Appends many events with one write per month, or none of them if any is refused. Events
+/// already there are not repeated, and erased lines that came back are removed.
+pub fn append_all(files: &mut dyn Files, events: &[Event]) -> Result<()> {
+    let erasures = erase::erasures(files)?;
+    let mut months: BTreeMap<String, Vec<Prepared>> = BTreeMap::new();
+    for event in events {
+        if let Some(ready) = prepare(event, &erasures)? {
+            months.entry(ready.path.clone()).or_default().push(ready);
+        }
+    }
+    for (path, ready) in months {
+        let old = files.read(&path)?.unwrap_or_default();
+        let mut text = erase::swept_events(&old, &erasures);
+        // By id: a line that lost a topic is written differently from its source.
+        let mut there: HashSet<String> = old
+            .lines()
+            .filter_map(|line| serde_json::from_str::<Event>(line).ok())
+            .map(|event| event.event_id)
+            .collect();
+        for new in ready {
+            if there.insert(new.id) {
+                if !text.is_empty() && !text.ends_with('\n') {
+                    text.push('\n');
+                }
+                text.push_str(&new.line);
+                text.push('\n');
+            }
+        }
+        if text != old {
+            files.write(&path, &text)?;
+        }
+    }
+    Ok(())
+}
+
+/// The events of one file's text, sorted by id, one per id. Erasures are not applied.
 pub fn parse(text: &str) -> Records<Event> {
+    parse_kept(text, &Erasures::default())
+}
+
+/// As [`parse`], without what has been erased.
+pub(crate) fn parse_kept(text: &str, erasures: &Erasures) -> Records<Event> {
     let mut found = Vec::new();
     let mut unreadable = 0;
     for line in text.lines().filter(|l| !l.trim().is_empty()) {
         match serde_json::from_str::<Event>(line) {
-            Ok(e) if !e.event_id.is_empty() && event_time(&e).is_some() => found.push((e, line)),
+            Ok(mut e) if !e.event_id.is_empty() && event_time(&e).is_some() => {
+                if erasures.strip(&mut e) {
+                    found.push((e, line));
+                }
+            }
             _ => unreadable += 1,
         }
     }
@@ -98,12 +167,39 @@ pub fn read(files: &dyn Files, from: Option<Millis>, to: Option<Millis>) -> Resu
             all.push('\n');
         }
     }
-    let mut records = parse(&all);
+    let mut records = parse_kept(&all, &erase::erasures(files)?);
     records.items.retain(|e| {
         let at = event_time(e);
         from.is_none_or(|from| at >= Some(from)) && to.is_none_or(|to| at < Some(to))
     });
     Ok(records)
+}
+
+/// The topics in `since` that an event later than their time there names.
+pub(crate) fn named_since(
+    files: &dyn Files,
+    since: &BTreeMap<String, Millis>,
+) -> Result<BTreeSet<String>> {
+    let mut found = BTreeSet::new();
+    let Some(first) = since.values().min() else {
+        return Ok(found);
+    };
+    // Earlier months can't hold anything later.
+    let first = month_file(*first);
+    for path in files.list(FOLDER)? {
+        if path < first || !path.ends_with(".jsonl") {
+            continue;
+        }
+        for event in parse(&files.read(&path)?.unwrap_or_default()).items {
+            let at = event.at.as_ref().and_then(millis);
+            for topic in event.topic_ids {
+                if since.get(&topic).is_some_and(|erased| at > Some(*erased)) {
+                    found.insert(topic);
+                }
+            }
+        }
+    }
+    Ok(found)
 }
 
 /// Every line of either copy, once.

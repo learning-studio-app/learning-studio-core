@@ -1,0 +1,244 @@
+// Types for index.mjs. Records are in proto JSON shape, so fields holding their default
+// value (0, false, "", empty list) are left out.
+import type {
+  AnchorJson,
+  BeliefJson,
+  CalibrationJson,
+  ContextJson,
+  EventJson,
+  FluencyJson,
+  NudgeKindJson,
+  ReasonJson,
+  RefresherJson,
+  RefresherReasonJson,
+  TopicJson,
+} from './knowledge_pb.js';
+
+export type {
+  AnchorJson,
+  BeliefJson,
+  ContextJson,
+  EventJson,
+  RefresherJson,
+  TopicJson,
+} from './knowledge_pb.js';
+
+/** UTC milliseconds since 1970. */
+export type Millis = number;
+
+/** Paths are relative, use `/` and never contain `..`. Every method is synchronous. */
+export interface Files {
+  /** `null` when there is no such file. */
+  read(path: string): string | null | undefined;
+  /** Replaces the file completely or not at all, and creates missing folders. */
+  write(path: string, text: string): void;
+  append(path: string, lines: string): void;
+  /** Does nothing when there is no such file. */
+  remove(path: string): void;
+  /** Files under a folder, at any depth, sorted. */
+  list(folder: string): string[];
+}
+
+/** Every method may throw this. `refused` messages may be shown to the teacher. */
+export interface CoreError extends Error {
+  code: 'refused' | 'files';
+}
+
+export interface Records<T> {
+  items: T[];
+  unreadable: number;
+}
+
+export interface AreaBelief {
+  areaId: string;
+  calibration: CalibrationJson;
+  overconfident: boolean;
+  underconfident: boolean;
+  declared: FluencyJson;
+  shown: FluencyJson;
+  pace: number;
+  recalls: number;
+  reasons: ReasonJson[];
+}
+
+export interface Beliefs {
+  /** Goes up when the rules change; saved beliefs of another version are stale. */
+  version: number;
+  topics: BeliefJson[];
+  areas: AreaBelief[];
+  helps: { kind: string; uses: number; followedByRight: number; reasons: ReasonJson[] }[];
+  mixUps: { topicId: string; reasons: ReasonJson[] }[];
+}
+
+export interface Returning {
+  verdict: 'CheckFirst' | 'StillThere' | 'Faded' | 'Lost' | 'NeverSettled' | 'Weak';
+  reasons: ReasonJson[];
+}
+
+export interface Proposal {
+  topicId: string;
+  reason: RefresherReasonJson;
+  minutes: number;
+  reasons: ReasonJson[];
+}
+
+export interface ContextRequest {
+  lesson: ContextJson;
+  /** The topics of this step, or of the whole lesson when it is being closed. */
+  topicIds: string[];
+  /** `everything` only for a model on this device or a provider the learner agreed to. */
+  share?: 'everything' | 'beliefsOnly';
+  nudges?: boolean;
+  /** Lists this lesson's event ids, to cite as evidence. */
+  pageWriting?: boolean;
+  now: Millis;
+}
+
+/** A page or note, as sent: escaped and possibly cut. */
+export interface Shared {
+  id: string;
+  title: string;
+  text: string;
+}
+
+export interface LearnerContext {
+  /** Everything below, as the teacher prompt expects it. */
+  text: string;
+  topics: {
+    topicId: string;
+    name: string;
+    prerequisite: boolean;
+    state: string;
+    returning: string | null;
+    reasons: ReasonJson[];
+  }[];
+  subjects: AreaBelief[];
+  helps: Beliefs['helps'];
+  beliefs: string;
+  learnerPage: Shared | null;
+  topicPages: Shared[];
+  notes: Shared[];
+  leftOut: number;
+  refresher: {
+    refresherId: string;
+    topicId: string;
+    topic: string;
+    minutes: number;
+    why: string;
+  } | null;
+  nudge: { kind: string; why: string } | null;
+}
+
+export type Labels = Record<string, string[]>;
+
+export interface Page {
+  id: string;
+  labels: Labels;
+  text: string;
+}
+
+export interface Note extends Page {
+  path: string;
+  body: string;
+}
+
+export interface Sentence {
+  section: string;
+  text: string;
+  teacher: boolean;
+}
+
+export interface PageEditRequest {
+  id: string;
+  section: string;
+  /** Empty to add a sentence. */
+  oldText: string;
+  /** Empty to remove one. */
+  newText: string;
+  evidence: string[];
+  /** The new event's `eventId` and `at`, and `source` or `context` if wanted. */
+  event: Partial<EventJson> & { eventId: string; at: string };
+}
+
+export type Place =
+  | { place: 'areas' }
+  | { place: 'lost' }
+  /** String indices into the text given. */
+  | { place: 'text'; start: number; end: number };
+
+export type Kind = 'page' | 'note' | 'highlight' | 'question';
+
+export interface Hit {
+  kind: Kind;
+  id: string;
+  path: string;
+  title: string;
+  /** The matching words are between `[` and `]`. */
+  snippet: string;
+}
+
+export interface Erased {
+  removedFiles: string[];
+  changedFiles: string[];
+  eventsRemoved: number;
+  eventsEdited: number;
+  anchorsRemoved: number;
+  notesLeft: string[];
+  unreadableMentions: number;
+}
+
+export interface Core {
+  appendEvent(event: EventJson): void;
+  /** One write per month. Events already there are not repeated. None are written if any is refused. */
+  appendEvents(events: EventJson[]): void;
+  readEvents(range?: { from?: Millis; to?: Millis }): Records<EventJson>;
+
+  beliefs(now: Millis): Beliefs;
+  expectedRecall(topicId: string, now: Millis): number | null;
+  returning(topicId: string, now: Millis): Returning | null;
+  proposeRefreshers(nextLessonTopics: string[], now: Millis): Proposal[];
+  backlog(): RefresherJson[];
+  offerRefresher(lesson: ContextJson, now: Millis): RefresherJson | null;
+  allowedNudge(lesson: ContextJson, kind: NudgeKindJson): boolean;
+  context(request: ContextRequest): LearnerContext;
+
+  readTopics(): Records<TopicJson>;
+  putTopic(topic: TopicJson): void;
+  removeTopic(id: string): void;
+
+  loadPage(id: string): Page | null;
+  createPage(id: string, name: string, area?: string): Page;
+  pageSentences(id: string): Sentence[];
+  /** Changes the page and appends the `PageEdit` event, which is returned. */
+  editPage(edit: PageEditRequest): EventJson;
+  mergePages(base: string, ours: string, theirs: string): string;
+  writeIndex(): void;
+
+  createNote(note: {
+    slug: string;
+    labels?: Record<string, string>;
+    body?: string;
+    now: Millis;
+  }): Note;
+  listNotes(): Note[];
+  readNote(id: string): Note | null;
+
+  readAnchors(source: string): Records<AnchorJson>;
+  putAnchor(source: string, anchor: AnchorJson): void;
+  removeAnchor(source: string, anchorId: string): void;
+  findAnchor(anchor: AnchorJson, text: string, version: string): Place;
+
+  updateIndex(): void;
+  /** Brings the in-memory index up to date first. */
+  search(query: string, options?: { kinds?: Kind[]; limit?: number }): Hit[];
+  eraseTopic(id: string, now: Millis): Erased;
+  /** Events, topics and pages. The learner's notes stay. */
+  eraseAll(now: Millis): Erased;
+  /** Takes erased lines that a merge brought back off the disk. They are ignored either way. */
+  sweepErased(): Erased;
+
+  close(): void;
+}
+
+export function createCore(files: Files): Core;
+export function nodeFiles(root: string): Files;

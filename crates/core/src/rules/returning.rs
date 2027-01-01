@@ -33,9 +33,14 @@ pub fn returning(
     now: Millis,
     params: &Params,
 ) -> Option<Returning> {
-    let history = History::new(events, topics, params);
-    let track = history.tracks.get(topic_id)?;
-    verdict(track, history.pace_of(topic_id), now, params)
+    History::new(events, topics, params).returning(topic_id, now)
+}
+
+impl History<'_> {
+    pub fn returning(&self, topic_id: &str, now: Millis) -> Option<Returning> {
+        let track = self.tracks.get(topic_id)?;
+        verdict(track, self.pace_of(topic_id), now, &self.params)
+    }
 }
 
 /// Judges the latest return, which stays on record for as long as an absence takes.

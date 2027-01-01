@@ -1,6 +1,6 @@
 //! The events, put in order and replayed once per topic.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use super::memory::{self, Card, Observation};
 use super::{Params, reason};
@@ -15,7 +15,7 @@ pub fn ordered(events: &[Event]) -> Vec<(Millis, &Event)> {
         .filter_map(|e| Some((event_time(e)?, e)))
         .collect();
     all.sort_by(|a, b| (a.0, &a.1.event_id).cmp(&(b.0, &b.1.event_id)));
-    let mut ids = BTreeSet::new();
+    let mut ids = HashSet::with_capacity(all.len());
     all.retain(|(_, e)| ids.insert(e.event_id.as_str()));
     all
 }
@@ -191,11 +191,14 @@ pub struct Pace {
     pub recalls: usize,
 }
 
+/// The events replayed once, so that many questions can be asked of them. The rules are
+/// its methods.
 pub struct History<'a> {
-    pub events: Vec<(Millis, &'a Event)>,
+    pub(super) params: Params,
+    pub(super) events: Vec<(Millis, &'a Event)>,
     /// Every topic that an event names.
-    pub tracks: BTreeMap<&'a str, Track<'a>>,
-    pub topics: BTreeMap<&'a str, &'a Topic>,
+    pub(super) tracks: BTreeMap<&'a str, Track<'a>>,
+    pub(super) topics: BTreeMap<&'a str, &'a Topic>,
     paces: BTreeMap<&'a str, Pace>,
 }
 
@@ -260,11 +263,30 @@ impl<'a> History<'a> {
             .collect();
 
         History {
+            params: params.clone(),
             events,
             tracks,
             topics,
             paces,
         }
+    }
+
+    /// The events that count, oldest first, each id once.
+    pub fn events(&self) -> impl Iterator<Item = (Millis, &'a Event)> + '_ {
+        self.events.iter().copied()
+    }
+
+    /// The known topics, by id.
+    pub fn topics(&self) -> impl Iterator<Item = &'a Topic> + '_ {
+        self.topics.values().copied()
+    }
+
+    pub fn topic(&self, id: &str) -> Option<&'a Topic> {
+        self.topics.get(id).copied()
+    }
+
+    pub fn params(&self) -> &Params {
+        &self.params
     }
 
     /// Empty for a topic that `topics.jsonl` doesn't know.

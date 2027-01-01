@@ -1,6 +1,6 @@
 //! Topics, and the "latest line for an id wins" files that anchors share.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use learning_studio_proto::v1::Topic;
 use serde::Serialize;
@@ -8,8 +8,9 @@ use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
 
 use crate::Files;
+use crate::erase::{self, Erasures};
 use crate::error::{Result, refused};
-use crate::events::{Records, append_line};
+use crate::events::{self, Records, append_line};
 
 pub const PATH: &str = "learner_repo/knowledge/topics.jsonl";
 
@@ -49,7 +50,11 @@ impl Table {
         self.id.iter().find_map(|key| line.get(*key)?.as_str())
     }
 
-    fn fold(&self, text: &str) -> (BTreeMap<String, Map<String, Value>>, usize) {
+    fn fold(
+        &self,
+        text: &str,
+        erasures: &Erasures,
+    ) -> (BTreeMap<String, Map<String, Value>>, usize) {
         let mut latest = BTreeMap::new();
         let mut unreadable = 0;
         for line in text.lines().filter(|l| !l.trim().is_empty()) {
@@ -59,6 +64,9 @@ impl Table {
                 unreadable += 1;
                 continue;
             };
+            if erasures.stale(&id, &object) {
+                continue;
+            }
             if object.len() == 1 {
                 latest.remove(&id);
             } else {
@@ -68,8 +76,8 @@ impl Table {
         (latest, unreadable)
     }
 
-    pub(crate) fn parse<T: DeserializeOwned>(&self, text: &str) -> Records<T> {
-        let (latest, mut unreadable) = self.fold(text);
+    pub(crate) fn parse<T: DeserializeOwned>(&self, text: &str, erasures: &Erasures) -> Records<T> {
+        let (latest, mut unreadable) = self.fold(text, erasures);
         let mut items = Vec::new();
         for object in latest.into_values() {
             match serde_json::from_value(Value::Object(object)) {
@@ -95,11 +103,23 @@ impl Table {
         if new.len() == 1 {
             return refused("a record with only an id would remove it");
         }
-        let (mut latest, _) = self.fold(&files.read(path)?.unwrap_or_default());
-        let mut line = latest.remove(&id).unwrap_or_default();
+        let erasures = erase::erasures(files)?;
+        let old = files.read(path)?.unwrap_or_default();
+        let (mut latest, _) = self.fold(&old, &erasures);
+        let stored = latest.remove(&id);
+        let mut line = stored.clone().unwrap_or_default();
         // A field left out of `new` was cleared, so the old value must not survive.
         line.retain(|key, _| !self.known.contains(&key.as_str()));
         line.extend(new);
+        erasures.stamp(&id, &mut line);
+        let kept = erase::swept_topics(&old, &erasures);
+        if kept != old {
+            files.write(path, &kept)?;
+        }
+        // Loading a course again must not grow the file.
+        if stored.as_ref() == Some(&line) {
+            return Ok(());
+        }
         append_line(files, path, &Value::Object(line).to_string())
     }
 
@@ -111,7 +131,25 @@ impl Table {
 }
 
 pub fn read(files: &dyn Files) -> Result<Records<Topic>> {
-    Ok(TOPICS.parse(&files.read(PATH)?.unwrap_or_default()))
+    let erasures = erase::erasures(files)?;
+    let text = files.read(PATH)?.unwrap_or_default();
+    let mut found: Records<Topic> = TOPICS.parse(&text, &erasures);
+    // An erased topic stays out, however it was written again, until there is new evidence.
+    let since: BTreeMap<String, _> = found
+        .items
+        .iter()
+        .flat_map(|t| t.prerequisites.iter().chain([&t.topic_id]))
+        .filter_map(|id| Some((id.clone(), erasures.since(id)?)))
+        .collect();
+    let mut hidden: BTreeSet<String> = since.keys().cloned().collect();
+    for id in events::named_since(files, &since)? {
+        hidden.remove(&id);
+    }
+    found.items.retain(|t| !hidden.contains(&t.topic_id));
+    for topic in &mut found.items {
+        topic.prerequisites.retain(|p| !hidden.contains(p));
+    }
+    Ok(found)
 }
 
 pub fn put(files: &mut dyn Files, topic: &Topic) -> Result<()> {

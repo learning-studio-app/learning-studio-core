@@ -1,13 +1,158 @@
-//! Removes everything the core holds about one topic. Git history still has it, which the
-//! app should say.
+//! Erasing, and the record that makes it last. Git history still has what was erased, which
+//! the app should say.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
+use learning_studio_proto::Timestamp;
+use learning_studio_proto::v1::{Event, event::What};
 use serde_json::{Map, Value};
 
 use crate::error::{Result, refused};
+use crate::time::{Millis, event_time, millis, timestamp};
 use crate::topics::check_id;
 use crate::{Files, anchors, events, notes, pages, topics};
+
+/// One line per erasure: a topic id or `all`, and the time. Never rewritten.
+pub const RECORD: &str = "learner_repo/knowledge/erased.jsonl";
+
+/// Topic lines written after an erasure carry its time, which tells them from old copies.
+const STAMP: &str = "erasedAt";
+
+/// When things were last erased.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Erasures {
+    all: Option<Millis>,
+    topics: BTreeMap<String, Millis>,
+}
+
+fn time_of(value: Option<&Value>) -> Option<Millis> {
+    millis(&serde_json::from_value::<Timestamp>(value?.clone()).ok()?)
+}
+
+pub(crate) fn erasures(files: &dyn Files) -> Result<Erasures> {
+    let mut found = Erasures::default();
+    for line in files.read(RECORD)?.unwrap_or_default().lines() {
+        let Ok(record) = serde_json::from_str::<Value>(line) else {
+            continue;
+        };
+        let Some(at) = time_of(record.get("at")) else {
+            continue;
+        };
+        if record.get("all") == Some(&Value::Bool(true)) {
+            found.all = found.all.max(Some(at));
+        } else if let Some(id) = record.get("topicId").and_then(Value::as_str) {
+            let latest = found.topics.entry(id.to_string()).or_insert(at);
+            *latest = (*latest).max(at);
+        }
+    }
+    Ok(found)
+}
+
+impl Erasures {
+    /// The time up to which this topic is erased.
+    pub(crate) fn since(&self, topic: &str) -> Option<Millis> {
+        self.topics.get(topic).copied().max(self.all)
+    }
+
+    fn covers(&self, topic: &str, at: Millis) -> bool {
+        self.since(topic).is_some_and(|erased| at <= erased)
+    }
+
+    /// Takes erased topics out of the event. False when none of the event may stay.
+    pub(crate) fn strip(&self, event: &mut Event) -> bool {
+        let at = event_time(event).unwrap_or(Millis::MIN);
+        if self.all.is_some_and(|erased| at <= erased) {
+            return false;
+        }
+        let about = match &event.what {
+            Some(What::PageEdit(edit)) => Some(edit.page_id.as_str()),
+            Some(What::Refresher(r)) => Some(r.topic_id.as_str()),
+            _ => None,
+        };
+        if about.is_some_and(|topic| self.covers(topic, at)) {
+            return false;
+        }
+        let named = event.topic_ids.len();
+        event.topic_ids.retain(|t| !self.covers(t, at));
+        named == 0 || !event.topic_ids.is_empty()
+    }
+
+    /// Whether a topic line was written without knowing of the latest erasure.
+    pub(crate) fn stale(&self, id: &str, line: &Map<String, Value>) -> bool {
+        // A removal line holds no data and always applies.
+        line.len() > 1
+            && self
+                .since(id)
+                .is_some_and(|erased| time_of(line.get(STAMP)) < Some(erased))
+    }
+
+    pub(crate) fn stamp(&self, id: &str, line: &mut Map<String, Value>) {
+        if let Some(erased) = self.since(id)
+            && let Ok(at) = serde_json::to_value(timestamp(erased))
+        {
+            line.insert(STAMP.to_string(), at);
+        }
+    }
+}
+
+/// Appends to the record before anything is deleted, so that a failure part way through
+/// still leaves the data ignored.
+fn note_erasure(files: &mut dyn Files, mut record: Map<String, Value>, now: Millis) -> Result<()> {
+    let Ok(at) = serde_json::to_value(timestamp(now)) else {
+        return refused("the time is out of range");
+    };
+    record.insert("at".to_string(), at);
+    files.append(RECORD, &format!("\n{}\n", Value::Object(record)))
+}
+
+/// The text of a line-per-record file with each JSON line passed through `change`.
+fn filtered(text: &str, mut change: impl FnMut(Map<String, Value>) -> Line) -> String {
+    let mut out = String::new();
+    for line in text.split_inclusive('\n') {
+        match serde_json::from_str(line).map(&mut change) {
+            Err(_) | Ok(Line::Keep) => out.push_str(line),
+            Ok(Line::Drop) => {}
+            Ok(Line::Replace(new)) => {
+                out.push_str(&new);
+                out.push('\n');
+            }
+        }
+    }
+    out
+}
+
+/// An events file without the erased lines that a merge or an old source brought back.
+pub(crate) fn swept_events(text: &str, erasures: &Erasures) -> String {
+    filtered(text, |mut object| {
+        let Ok(mut event) = serde_json::from_value::<Event>(Value::Object(object.clone())) else {
+            return Line::Keep;
+        };
+        let named = event.topic_ids.len();
+        if !erasures.strip(&mut event) {
+            Line::Drop
+        } else if event.topic_ids.len() < named {
+            object.remove("topic_ids");
+            object.insert("topicIds".to_string(), event.topic_ids.into());
+            Line::Replace(Value::Object(object).to_string())
+        } else {
+            Line::Keep
+        }
+    })
+}
+
+pub(crate) fn swept_topics(text: &str, erasures: &Erasures) -> String {
+    filtered(text, |topic| {
+        let id = topic.get("topicId").or_else(|| topic.get("topic_id"));
+        if id
+            .and_then(Value::as_str)
+            .is_some_and(|id| erasures.stale(id, &topic))
+        {
+            Line::Drop
+        } else {
+            Line::Keep
+        }
+    })
+}
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Erased {
@@ -47,7 +192,25 @@ enum Line {
     Replace(String),
 }
 
-/// Rewrites a line-per-record file, and removes it when nothing is left.
+/// Writes `new` in place of `old`, and removes the file when nothing is left.
+fn replace(
+    files: &mut dyn Files,
+    path: &str,
+    old: &str,
+    new: &str,
+    erased: &mut Erased,
+) -> Result<()> {
+    if new == old {
+    } else if new.trim().is_empty() {
+        files.remove(path)?;
+        erased.removed_files.push(path.to_string());
+    } else {
+        files.write(path, new)?;
+        erased.changed_files.push(path.to_string());
+    }
+    Ok(())
+}
+
 fn rewrite(
     files: &mut dyn Files,
     path: &str,
@@ -58,31 +221,12 @@ fn rewrite(
     let Some(text) = files.read(path)? else {
         return Ok(());
     };
-    let mut out = String::new();
-    for line in text.split_inclusive('\n') {
-        let Ok(object) = serde_json::from_str(line) else {
-            erased.unreadable_mentions += usize::from(line.contains(id));
-            out.push_str(line);
-            continue;
-        };
-        match change(object, erased) {
-            Line::Keep => out.push_str(line),
-            Line::Drop => {}
-            Line::Replace(new) => {
-                out.push_str(&new);
-                out.push('\n');
-            }
-        }
-    }
-    if out == text {
-    } else if out.is_empty() {
-        files.remove(path)?;
-        erased.removed_files.push(path.to_string());
-    } else {
-        files.write(path, &out)?;
-        erased.changed_files.push(path.to_string());
-    }
-    Ok(())
+    let damaged = text
+        .lines()
+        .filter(|l| serde_json::from_str::<Map<String, Value>>(l).is_err());
+    erased.unreadable_mentions += damaged.filter(|l| l.contains(id)).count();
+    let new = filtered(&text, |object| change(object, erased));
+    replace(files, path, &text, &new, erased)
 }
 
 /// Events that are about the topic alone, noting the anchors they made.
@@ -120,11 +264,13 @@ fn event_line(
 }
 
 /// The search index follows on its next update; `search::Index::erase_topic` does both.
-pub fn topic(files: &mut dyn Files, id: &str) -> Result<Erased> {
+pub fn topic(files: &mut dyn Files, id: &str, now: Millis) -> Result<Erased> {
     check_id(id)?;
     if id == pages::ABOUT_ME {
         return refused("about-me is not a topic");
     }
+    let record = Map::from_iter([("topicId".to_string(), Value::from(id))]);
+    note_erasure(files, record, now)?;
     let mut erased = Erased::default();
 
     let mut anchor_ids = HashSet::new();
@@ -136,14 +282,35 @@ pub fn topic(files: &mut dyn Files, id: &str) -> Result<Erased> {
 
     let mut gone = HashSet::new();
     for path in files.list(anchors::FOLDER)? {
-        rewrite(files, &path, id, &mut erased, |anchor, _| {
+        // Decided by each anchor's latest line: dropping only that one would revive an older.
+        let alive = anchors::parse(&files.read(&path)?.unwrap_or_default()).items;
+        let doomed: HashSet<&str> = alive
+            .iter()
+            .filter(|a| match a.topic_ids.as_slice() {
+                [] => anchor_ids.contains(&a.anchor_id),
+                named => named.iter().all(|t| t == id),
+            })
+            .map(|a| a.anchor_id.as_str())
+            .collect();
+        rewrite(files, &path, id, &mut erased, |mut anchor, _| {
             let key = anchor.get("anchorId").or_else(|| anchor.get("anchor_id"));
-            match key.and_then(Value::as_str) {
-                Some(key) if anchor_ids.contains(key) => {
-                    gone.insert(key.to_string());
-                    Line::Drop
+            let key = key.and_then(Value::as_str).unwrap_or_default().to_string();
+            let named = take(&mut anchor, &["topicIds", "topic_ids"], id);
+            let others = ["topicIds", "topic_ids"]
+                .iter()
+                .any(|k| matches!(anchor.get(*k), Some(Value::Array(l)) if !l.is_empty()));
+            let removed = !alive.iter().any(|a| a.anchor_id == key);
+            if doomed.contains(key.as_str()) || removed && named && !others {
+                // A line with only the id is the removal itself and stays.
+                if anchor.len() == 1 {
+                    return Line::Keep;
                 }
-                _ => Line::Keep,
+                gone.insert(key);
+                Line::Drop
+            } else if named {
+                Line::Replace(Value::Object(anchor).to_string())
+            } else {
+                Line::Keep
             }
         })?;
     }
@@ -178,5 +345,49 @@ pub fn topic(files: &mut dyn Files, id: &str) -> Result<Erased> {
         .filter(|note| note.page.values("topics").iter().any(|t| t == id))
         .map(|note| note.path)
         .collect();
+    Ok(erased)
+}
+
+/// Erases everything the teacher knows: events, topics and pages. Notes and their anchors
+/// are the learner's and stay.
+pub fn all(files: &mut dyn Files, now: Millis) -> Result<Erased> {
+    let record = Map::from_iter([("all".to_string(), Value::Bool(true))]);
+    note_erasure(files, record, now)?;
+    let mut erased = Erased::default();
+    let mut doomed = files.list(events::FOLDER)?;
+    for path in &doomed {
+        let text = files.read(path)?.unwrap_or_default();
+        erased.events_removed += events::parse(&text).items.len();
+    }
+    doomed.extend(files.list(pages::WIKI)?);
+    doomed.push(topics::PATH.to_string());
+    for path in doomed {
+        if files.read(&path)?.is_some() {
+            files.remove(&path)?;
+            erased.removed_files.push(path);
+        }
+    }
+    files.remove("local/beliefs.json")?;
+    erased.notes_left = notes::list(files)?.into_iter().map(|n| n.path).collect();
+    Ok(erased)
+}
+
+/// Removes erased lines that came back through a merge. They are ignored either way; this
+/// takes them off the disk.
+pub fn sweep(files: &mut dyn Files) -> Result<Erased> {
+    let erasures = erasures(files)?;
+    let mut erased = Erased::default();
+    for path in files.list(events::FOLDER)? {
+        let old = files.read(&path)?.unwrap_or_default();
+        let new = swept_events(&old, &erasures);
+        replace(files, &path, &old, &new, &mut erased)?;
+    }
+    if let Some(old) = files.read(topics::PATH)? {
+        let new = swept_topics(&old, &erasures);
+        replace(files, topics::PATH, &old, &new, &mut erased)?;
+    }
+    if !(erased.changed_files.is_empty() && erased.removed_files.is_empty()) {
+        files.remove("local/beliefs.json")?;
+    }
     Ok(erased)
 }

@@ -15,6 +15,8 @@ concurrency:
 env:
   RUST_VERSION: "1.100.1"
   FLUTTER_VERSION: "3.50.4"
+  # The same version as the wasm-bindgen crate and tools/build-wasm.sh.
+  WASM_BINDGEN_VERSION: "0.2.132"
 
 jobs:
   rust:
@@ -34,13 +36,18 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
+            ~/.cargo/bin/wasm-bindgen
+            ~/.cargo/.crates.toml
+            ~/.cargo/.crates2.json
             target
           key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: cargo-${{ runner.os }}-
       - run: cargo fmt --all --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
-      - run: cargo build --locked --release --target wasm32-unknown-unknown -p learning-studio-wasm
+      - run: cargo install --locked wasm-bindgen-cli --version "$WASM_BINDGEN_VERSION"
+      - run: tools/build-wasm.sh
+      - run: node --test crates/wasm/test/*.mjs
 
   generated:
     name: Generated code matches proto

@@ -8,3 +8,14 @@ publish.workspace = true
 
 [lib]
 crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+learning-studio-core = { path = "../core" }
+serde.workspace = true
+serde_json.workspace = true
+# Must match the version of the command line tool in tools/build-wasm.sh.
+wasm-bindgen = "=0.2.132"
+
+# SQLite for the browser-less wasm target, with its clock and randomness taken from JS.
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+sqlite-wasm-rs = { version = "0.7.1", features = ["wasm-bindgen"] }

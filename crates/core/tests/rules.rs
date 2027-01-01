@@ -401,3 +401,15 @@ fn an_ignored_nudge_is_dropped_and_a_lesson_gets_one() {
     events.push(nudge(5, "NUDGE_RESPONSE_DECLINED"));
     assert!(!allowed(&events, "new"));
 }
+
+#[test]
+fn saved_beliefs_load_again_and_show_their_age() {
+    let events = known();
+    let found = all(&events, NOON + 8 * DAY);
+    let text = serde_json::to_string(&found).unwrap();
+    let mut loaded: Beliefs = serde_json::from_str(&text).unwrap();
+    assert_eq!(loaded, found);
+    assert!(loaded.is_current());
+    loaded.version += 1;
+    assert!(!loaded.is_current());
+}

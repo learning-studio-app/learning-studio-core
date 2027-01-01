@@ -4,6 +4,7 @@ use learning_studio_core::{Files, erase, events, pages, topics};
 
 const JAN: i64 = 1_798_761_600_000; // 2027-01-01T00:00:00Z
 const DAY: i64 = 86_400_000;
+const NOW: i64 = JAN + 9 * DAY;
 
 fn line(id: &str, at: &str, topics: &str) -> String {
     format!(
@@ -144,7 +145,7 @@ fn unsafe_ids_are_refused() {
     for bad in ["", "..", "a/b", "a\\b", "a b", "x.md", "c:d"] {
         assert!(topics::put(&mut files, &topic(bad, &[])).is_err(), "{bad}");
         assert!(pages::path(bad).is_err(), "{bad}");
-        assert!(erase::topic(&mut files, bad).is_err(), "{bad}");
+        assert!(erase::topic(&mut files, bad, NOW).is_err(), "{bad}");
     }
     assert!(pages::path("matrices-2_Ünï").is_ok());
     let only_id = Topic {
@@ -187,7 +188,7 @@ fn erasing_a_topic_removes_it_everywhere() {
         .unwrap();
     files.write("local/beliefs.json", "{}").unwrap();
 
-    let erased = erase::topic(&mut files, "secret").unwrap();
+    let erased = erase::topic(&mut files, "secret", NOW).unwrap();
 
     assert_eq!((erased.events_removed, erased.events_edited), (3, 1));
     assert_eq!((erased.anchors_removed, erased.unreadable_mentions), (1, 1));
@@ -211,6 +212,275 @@ fn erasing_a_topic_removes_it_everywhere() {
     assert!(!files.0["learner_repo/knowledge/wiki/index.md"].contains("secret"));
     assert!(!files.0.contains_key("local/beliefs.json"));
 
-    let again = erase::topic(&mut files, "secret").unwrap();
+    let again = erase::topic(&mut files, "secret", NOW).unwrap();
     assert_eq!((again.events_removed, again.events_edited), (0, 0));
+}
+
+#[test]
+fn erasing_a_topic_follows_the_topics_of_an_anchor() {
+    let mut files = MemoryFiles::default();
+    let path = "learner_repo/notes/anchors/paper.jsonl";
+    let anchor = |id: &str, topics: &str| {
+        format!("{{\"anchorId\":\"{id}\",\"quote\":\"q-{id}\",\"topicIds\":{topics}}}\n")
+    };
+    let text = [
+        anchor("only", r#"["secret"]"#),
+        anchor("both", r#"["secret","rows"]"#),
+        // It moved to another topic, so only its past goes.
+        anchor("moved", r#"["secret"]"#),
+        anchor("moved", r#"["rows"]"#),
+        // Dropping just the newest line would bring the old one back.
+        anchor("narrowed", r#"["rows"]"#),
+        anchor("narrowed", r#"["secret"]"#),
+        anchor("gone", r#"["secret"]"#),
+        "{\"anchorId\":\"gone\"}\n".to_string(),
+    ];
+    files.write(path, &text.concat()).unwrap();
+
+    let erased = erase::topic(&mut files, "secret", NOW).unwrap();
+
+    assert_eq!(erased.anchors_removed, 3);
+    assert!(!files.0[path].contains("secret"), "{}", files.0[path]);
+    let left = learning_studio_core::anchors::read(&files, "paper")
+        .unwrap()
+        .items;
+    let ids: Vec<&str> = left.iter().map(|a| a.anchor_id.as_str()).collect();
+    assert_eq!(ids, ["both", "moved"]);
+    assert!(left.iter().all(|a| a.topic_ids == ["rows"]));
+}
+
+/// Counts what is read and written, by path.
+#[derive(Default)]
+struct Counted {
+    files: MemoryFiles,
+    reads: std::cell::RefCell<Vec<String>>,
+    writes: Vec<String>,
+}
+
+impl Files for Counted {
+    fn read(&self, path: &str) -> learning_studio_core::Result<Option<String>> {
+        self.reads.borrow_mut().push(path.to_string());
+        self.files.read(path)
+    }
+    fn write(&mut self, path: &str, text: &str) -> learning_studio_core::Result<()> {
+        self.writes.push(path.to_string());
+        self.files.write(path, text)
+    }
+    fn append(&mut self, path: &str, lines: &str) -> learning_studio_core::Result<()> {
+        self.writes.push(path.to_string());
+        self.files.append(path, lines)
+    }
+    fn remove(&mut self, path: &str) -> learning_studio_core::Result<()> {
+        self.files.remove(path)
+    }
+    fn list(&self, folder: &str) -> learning_studio_core::Result<Vec<String>> {
+        self.files.list(folder)
+    }
+}
+
+const LOG: &str = "learner_repo/knowledge/events/2027-01.jsonl";
+
+#[test]
+fn a_single_append_does_not_read_the_month() {
+    let mut files = Counted::default();
+    events::append(&mut files, &event("a", "2027-01-01T00:00:00Z")).unwrap();
+    assert!(!files.reads.borrow().iter().any(|p| p == LOG));
+}
+
+#[test]
+fn appending_many_writes_each_month_once_or_nothing() {
+    let mut files = Counted::default();
+    let many: Vec<Event> = (0..3000)
+        .map(|i| {
+            let month = 1 + i % 3;
+            event(&format!("e{i:04}"), &format!("2027-0{month}-02T00:00:00Z"))
+        })
+        .collect();
+    let mut bad = many.clone();
+    bad.push(Event::default());
+    assert!(events::append_all(&mut files, &bad).is_err());
+    assert!(files.writes.is_empty());
+
+    events::append_all(&mut files, &many).unwrap();
+    assert_eq!(files.writes.len(), 3);
+    assert_eq!(files.reads.borrow().iter().filter(|p| *p == LOG).count(), 1);
+    assert_eq!(events::read(&files, None, None).unwrap().items.len(), 3000);
+    // Converting the same journal again adds nothing.
+    events::append_all(&mut files, &many).unwrap();
+    assert_eq!(files.writes.len(), 3);
+}
+
+/// What the old plugin journal turns into, each time it is converted.
+fn journal() -> Vec<Event> {
+    let about = |id: &str, topics: &str| {
+        serde_json::from_str(&line(id, "2027-01-03T00:00:00Z", topics)).unwrap()
+    };
+    let edit = r#"{"eventId":"p","at":"2027-01-03T00:00:00Z","pageEdit":{"pageId":"secret","newText":"private words"}}"#;
+    vec![
+        about("a", r#"["secret"]"#),
+        about("b", r#"["secret","rows"]"#),
+        serde_json::from_str(edit).unwrap(),
+    ]
+}
+
+fn ids(files: &dyn Files) -> Vec<String> {
+    let found = events::read(files, None, None).unwrap().items;
+    found
+        .iter()
+        .map(|e| format!("{}:{}", e.event_id, e.topic_ids.join("+")))
+        .collect()
+}
+
+fn topic_ids(files: &dyn Files) -> Vec<String> {
+    let found = topics::read(files).unwrap().items;
+    found.into_iter().map(|t| t.topic_id).collect()
+}
+
+fn load_course(files: &mut MemoryFiles) {
+    topics::put(files, &topic("rows", &["secret"])).unwrap();
+    topics::put(files, &topic("secret", &[])).unwrap();
+}
+
+fn erased_repo() -> MemoryFiles {
+    let mut files = MemoryFiles::default();
+    load_course(&mut files);
+    events::append_all(&mut files, &journal()).unwrap();
+    erase::topic(&mut files, "secret", NOW).unwrap();
+    files
+}
+
+#[test]
+fn converting_the_journal_again_brings_nothing_back() {
+    let mut files = erased_repo();
+    let before = files.clone();
+    events::append_all(&mut files, &journal()).unwrap();
+    assert_eq!(files, before);
+    for old in journal() {
+        events::append(&mut files, &old).unwrap();
+    }
+    assert_eq!(ids(&files), ["b:rows"]);
+    assert!(!files.0[LOG].contains("secret"), "{}", files.0[LOG]);
+    assert!(!files.0[LOG].contains("private"));
+}
+
+#[test]
+fn loading_the_course_again_brings_no_topic_back_until_there_is_new_evidence() {
+    let mut files = erased_repo();
+    load_course(&mut files);
+    let once = files.clone();
+    load_course(&mut files);
+    assert_eq!(files, once, "a second load grew the file");
+    assert_eq!(topic_ids(&files), ["rows"]);
+    assert!(
+        topics::read(&files).unwrap().items[0]
+            .prerequisites
+            .is_empty()
+    );
+
+    // The learner takes the topic up again; only what is new counts.
+    let new = serde_json::from_str(&line("n", "2027-01-20T00:00:00Z", r#"["secret"]"#)).unwrap();
+    events::append(&mut files, &new).unwrap();
+    events::append_all(&mut files, &journal()).unwrap();
+    assert_eq!(ids(&files), ["b:rows", "n:secret"]);
+    assert_eq!(topic_ids(&files), ["rows", "secret"]);
+    assert_eq!(
+        topics::read(&files).unwrap().items[0].prerequisites,
+        ["secret"]
+    );
+}
+
+/// A device that never heard of the erasure.
+fn other_device() -> MemoryFiles {
+    let mut files = MemoryFiles::default();
+    load_course(&mut files);
+    events::append_all(&mut files, &journal()).unwrap();
+    files
+}
+
+#[test]
+fn a_union_merge_of_events_brings_nothing_back() {
+    let mut files = erased_repo();
+    let merged = events::merge(&files.0[LOG], &other_device().0[LOG]);
+    assert!(merged.contains("private words"));
+    files.write(LOG, &merged).unwrap();
+    assert_eq!(ids(&files), ["b:rows"]);
+
+    let mut swept = files.clone();
+    erase::sweep(&mut swept).unwrap();
+    assert!(!swept.0[LOG].contains("secret") && !swept.0[LOG].contains("private"));
+    assert_eq!(ids(&swept), ["b:rows"]);
+    assert_eq!(erase::sweep(&mut swept).unwrap(), erase::Erased::default());
+
+    // A bulk write cleans the months it touches.
+    events::append_all(&mut files, &[event("z", "2027-01-30T00:00:00Z")]).unwrap();
+    assert!(!files.0[LOG].contains("secret"));
+}
+
+#[test]
+fn a_union_merge_of_topics_brings_nothing_back() {
+    let old = other_device().0[topics::PATH].clone();
+    // Also after the course was loaded again, whichever side Git puts first.
+    for reloaded in [false, true] {
+        for theirs_first in [false, true] {
+            let mut files = erased_repo();
+            if reloaded {
+                load_course(&mut files);
+            }
+            let ours = files.0.get(topics::PATH).cloned().unwrap_or_default();
+            let merged = if theirs_first {
+                events::merge(&old, &ours)
+            } else {
+                events::merge(&ours, &old)
+            };
+            files.write(topics::PATH, &merged).unwrap();
+            assert_eq!(topic_ids(&files), ["rows"], "{reloaded} {theirs_first}");
+            erase::sweep(&mut files).unwrap();
+            let left = files.0.get(topics::PATH).cloned().unwrap_or_default();
+            assert!(!left.contains(r#""topicId":"secret","#) || reloaded);
+            assert_eq!(topic_ids(&files), ["rows"]);
+        }
+    }
+}
+
+#[test]
+fn the_record_of_erasures_merges_by_union_and_the_latest_counts() {
+    let mut files = erased_repo();
+    let earlier = r#"{"at":"2026-01-01T00:00:00Z","topicId":"secret"}"#;
+    let merged = events::merge(&files.0[erase::RECORD], earlier);
+    files.write(erase::RECORD, &merged).unwrap();
+    events::append_all(&mut files, &journal()).unwrap();
+    assert_eq!(ids(&files), ["b:rows"]);
+}
+
+#[test]
+fn erasing_everything_lasts() {
+    let mut files = other_device();
+    pages::create(&mut files, "rows", "Rows", "").unwrap();
+    pages::create(&mut files, pages::ABOUT_ME, "About me", "").unwrap();
+    pages::write_index(&mut files).unwrap();
+    let mine = "learner_repo/notes/2027/2027-01-02-n.md";
+    files.write(mine, "mine").unwrap();
+    let old = files.clone();
+
+    let erased = erase::all(&mut files, NOW).unwrap();
+
+    assert_eq!(erased.events_removed, 3);
+    assert_eq!(erased.notes_left, [mine]);
+    let left: Vec<&str> = files.0.keys().map(String::as_str).collect();
+    assert_eq!(left, [erase::RECORD, mine]);
+
+    events::append_all(&mut files, &journal()).unwrap();
+    load_course(&mut files);
+    assert!(ids(&files).is_empty() && topic_ids(&files).is_empty());
+    files.write(LOG, &old.0[LOG]).unwrap();
+    files.write(topics::PATH, &old.0[topics::PATH]).unwrap();
+    assert!(ids(&files).is_empty() && topic_ids(&files).is_empty());
+    erase::sweep(&mut files).unwrap();
+    assert!(!files.0.contains_key(LOG) && !files.0.contains_key(topics::PATH));
+
+    // Starting over works.
+    load_course(&mut files);
+    events::append(&mut files, &event("n", "2027-01-20T00:00:00Z")).unwrap();
+    assert_eq!(ids(&files), ["n:rows"]);
+    assert_eq!(topic_ids(&files), ["rows"]);
 }

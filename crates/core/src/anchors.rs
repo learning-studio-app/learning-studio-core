@@ -5,6 +5,7 @@ use std::ops::Range;
 use learning_studio_proto::v1::Anchor;
 
 use crate::Files;
+use crate::erase::Erasures;
 use crate::error::Result;
 use crate::events::Records;
 use crate::topics::{Table, check_id};
@@ -27,6 +28,8 @@ const ANCHORS: Table = Table {
         "note_id",
         "inkFile",
         "ink_file",
+        "topicIds",
+        "topic_ids",
     ],
 };
 
@@ -37,7 +40,7 @@ pub fn path(source: &str) -> Result<String> {
 }
 
 pub fn parse(text: &str) -> Records<Anchor> {
-    ANCHORS.parse(text)
+    ANCHORS.parse(text, &Erasures::default())
 }
 
 pub fn read(files: &dyn Files, source: &str) -> Result<Records<Anchor>> {

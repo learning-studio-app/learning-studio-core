@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use super::history::{History, Step, Track};
 use super::memory::{self, round4};
@@ -12,8 +12,15 @@ use crate::proto::{
 };
 use crate::time::{DAY, Millis, day, timestamp};
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+/// Goes up whenever the rules or their starting values change, so that beliefs saved by
+/// other rules are calculated again.
+pub const VERSION: u32 = 1;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Beliefs {
+    /// The [`VERSION`] of the rules that calculated these.
+    pub version: u32,
     /// Sorted by topic id, as are the other lists by their first field.
     pub topics: Vec<Belief>,
     pub areas: Vec<AreaBelief>,
@@ -21,7 +28,8 @@ pub struct Beliefs {
     pub mix_ups: Vec<MixUp>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct AreaBelief {
     pub area_id: String,
     pub calibration: Calibration,
@@ -46,7 +54,8 @@ impl AreaBelief {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct WhatHelps {
     pub kind: String,
     pub uses: usize,
@@ -54,43 +63,22 @@ pub struct WhatHelps {
     pub reasons: Vec<Reason>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct MixUp {
     pub topic_id: String,
     pub reasons: Vec<Reason>,
 }
 
-pub fn beliefs(events: &[Event], topics: &[Topic], now: Millis, params: &Params) -> Beliefs {
-    let history = History::new(events, topics, params);
-    let areas = areas(&history, params);
-    let mix_ups: Vec<MixUp> = history
-        .tracks
-        .iter()
-        .filter_map(|(id, track)| mix_up(id, track))
-        .collect();
-    let topics = history
-        .tracks
-        .iter()
-        .map(|(id, track)| {
-            let area = areas.iter().find(|a| a.area_id == history.area_of(id));
-            let mix_up = mix_ups.iter().find(|m| m.topic_id == *id);
-            let mut belief = topic_belief(&history, id, track, now, params);
-            if let Some(area) = area {
-                belief.declared = area.declared.into();
-                belief.shown = area.shown.into();
-            }
-            if let Some(mix_up) = mix_up {
-                belief.reasons.extend(mix_up.reasons.clone());
-            }
-            belief
-        })
-        .collect();
-    Beliefs {
-        topics,
-        helps: helps(&history, params),
-        areas,
-        mix_ups,
+impl Beliefs {
+    /// False for beliefs that other rules calculated.
+    pub fn is_current(&self) -> bool {
+        self.version == VERSION
     }
+}
+
+pub fn beliefs(events: &[Event], topics: &[Topic], now: Millis, params: &Params) -> Beliefs {
+    History::new(events, topics, params).beliefs(now)
 }
 
 /// Our guess, just before they answer, that they remember the topic. `None` when they have
@@ -102,9 +90,53 @@ pub fn expected_recall(
     now: Millis,
     params: &Params,
 ) -> Option<f64> {
-    let history = History::new(events, topics, params);
-    let track = history.tracks.get(topic_id)?;
-    track.recall(history.pace_of(topic_id), now).map(round4)
+    History::new(events, topics, params).expected_recall(topic_id, now)
+}
+
+impl History<'_> {
+    pub fn beliefs(&self, now: Millis) -> Beliefs {
+        self.beliefs_where(now, |_| true)
+    }
+
+    /// Beliefs about some topics only. Areas, helps and mix-ups still come from all of them.
+    pub fn beliefs_where(&self, now: Millis, wanted: impl Fn(&str) -> bool) -> Beliefs {
+        let areas = areas(self, &self.params);
+        let mix_ups: Vec<MixUp> = self
+            .tracks
+            .iter()
+            .filter_map(|(id, track)| mix_up(id, track))
+            .collect();
+        let topics = self
+            .tracks
+            .iter()
+            .filter(|(id, _)| wanted(id))
+            .map(|(id, track)| {
+                let area = areas.iter().find(|a| a.area_id == self.area_of(id));
+                let mix_up = mix_ups.iter().find(|m| m.topic_id == *id);
+                let mut belief = topic_belief(self, id, track, now, &self.params);
+                if let Some(area) = area {
+                    belief.declared = area.declared.into();
+                    belief.shown = area.shown.into();
+                }
+                if let Some(mix_up) = mix_up {
+                    belief.reasons.extend(mix_up.reasons.clone());
+                }
+                belief
+            })
+            .collect();
+        Beliefs {
+            version: VERSION,
+            topics,
+            helps: helps(self, &self.params),
+            areas,
+            mix_ups,
+        }
+    }
+
+    pub fn expected_recall(&self, topic_id: &str, now: Millis) -> Option<f64> {
+        let track = self.tracks.get(topic_id)?;
+        track.recall(self.pace_of(topic_id), now).map(round4)
+    }
 }
 
 fn topic_belief(

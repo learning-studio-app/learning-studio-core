@@ -7,7 +7,8 @@ links it. The plugin runs it as WebAssembly. The agreed data model is in
 ## Layers
 
 1. **Events** (`knowledge/events/YYYY-MM.jsonl`): what happened. One JSON object per line in
-   proto JSON shape. Only ever appended. Sorted and deduplicated by `event_id` when read.
+   proto JSON shape. Only appended, except by erasing. Sorted and deduplicated by `event_id`
+   when read.
 2. **Beliefs** (`local/beliefs.json`): calculated from events by fixed rules. Never synced.
 3. **Knowledge** (`knowledge/wiki/`, `notes/`): loose Markdown with a label header.
 
@@ -30,6 +31,7 @@ Nothing the rules calculate with may live only in Markdown.
 learner_repo/
   knowledge/events/2027-01.jsonl
   knowledge/topics.jsonl
+  knowledge/erased.jsonl                what was erased and when
   knowledge/wiki/index.md               generated
   knowledge/wiki/about-me.md
   knowledge/wiki/topics/<topic_id>.md
@@ -39,6 +41,26 @@ learner_repo/
 local/beliefs.json
 local/index.sqlite
 ```
+
+## Erasing (`erase.rs`)
+
+A topic can be erased, or everything the teacher knows: events, topics and pages, but not the
+learner's notes. Deleting is not enough, because a journal converted again, a course loaded
+again or a union merge with an older copy would bring the data back. So each erasure first
+appends `{"topicId" or "all", "at"}` to `knowledge/erased.jsonl`. It holds no learner text, is
+synced, merges by union, and is never removed. The latest time per topic counts.
+
+- Events up to that time lose the topic, and are dropped when no topic is left. Page edits and
+  refreshers of the topic are dropped even if they name others. Reading applies this and
+  appending does not write such events. Later events count: the learner may start again.
+- A topic line written after an erasure carries `erasedAt`, so older copies are ignored. An
+  erased topic stays hidden until an event after the erasure names it.
+- `append_all` and a topic write remove lines that came back from the files they rewrite.
+  `erase::sweep` removes all of them.
+
+Git history still holds what was erased, and the app says so. Two things can still come back from a device
+that had not synced: its anchors, and a page file for the topic. Removing such a page by itself
+could delete one the learner has since started again.
 
 ## Rules (`rules/`)
 

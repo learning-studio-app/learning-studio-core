@@ -8,9 +8,10 @@ use std::path::Path;
 use learning_studio_proto::v1::event::What;
 use rusqlite::{Connection, params};
 
-use crate::erase::{self, Erased};
+use crate::erase::{self, Erased, Erasures};
 use crate::error::{Error, Result};
 use crate::pages::{self, Page};
+use crate::time::Millis;
 use crate::{Files, anchors, events, notes};
 
 const VERSION: i32 = 1;
@@ -123,11 +124,11 @@ fn plain_doc(kind: Kind, id: String, body: String) -> Doc {
     }
 }
 
-fn documents(path: &str, text: &str) -> Vec<Doc> {
+fn documents(path: &str, text: &str, erasures: &Erasures) -> Vec<Doc> {
     let stem = path.rsplit('/').next().unwrap_or(path);
     let stem = stem.rsplit_once('.').map_or(stem, |s| s.0);
     if path.starts_with(events::FOLDER) {
-        let questions = events::parse(text).items.into_iter();
+        let questions = events::parse_kept(text, erasures).items.into_iter();
         questions
             .filter_map(|e| match e.what {
                 Some(What::Question(q)) => Some(plain_doc(Kind::Question, e.event_id, q.text)),
@@ -223,18 +224,24 @@ impl Index {
             change.execute("DELETE FROM files WHERE path = ?1", [path])?;
             Ok(())
         };
+        let erasures = erase::erasures(files)?;
+        let record = files.read(erase::RECORD)?;
         for path in sources(files)? {
             let Some(text) = files.read(&path)? else {
                 continue;
             };
             let mut hasher = DefaultHasher::new();
             text.hash(&mut hasher);
+            // An erasure changes what an unchanged event file may show.
+            if path.starts_with(events::FOLDER) {
+                record.hash(&mut hasher);
+            }
             let hash = hasher.finish() as i64;
             if known.remove(&path) == Some(hash) {
                 continue;
             }
             forget(&path).map_err(failed)?;
-            for doc in documents(&path, &text) {
+            for doc in documents(&path, &text, &erasures) {
                 change
                     .execute(
                         "INSERT INTO docs VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
@@ -294,8 +301,8 @@ impl Index {
     }
 
     /// Erases the topic from the files and from this index.
-    pub fn erase_topic(&mut self, files: &mut dyn Files, id: &str) -> Result<Erased> {
-        let erased = erase::topic(files, id)?;
+    pub fn erase_topic(&mut self, files: &mut dyn Files, id: &str, now: Millis) -> Result<Erased> {
+        let erased = erase::topic(files, id, now)?;
         self.update(files)?;
         Ok(erased)
     }
