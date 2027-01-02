@@ -4,7 +4,8 @@ use std::cell::Cell;
 use std::collections::BTreeMap;
 
 use learning_studio_core::sync::{
-    Changes, Conflict, Options, Remote, Report, Snapshot, Store, Tree, sync, synced,
+    Changes, Conflict, Options, Remote, Report, Snapshot, Store, Tree, file_path, sync, synced,
+    synced_file,
 };
 use learning_studio_core::{Error, Files, Result, erase};
 
@@ -404,4 +405,27 @@ fn only_known_files_leave_the_device() {
     ] {
         assert!(!synced(path), "{path}");
     }
+}
+
+#[test]
+fn only_pdfs_and_pictures_of_papers_are_kept_by_checksum() {
+    assert!(synced_file("local/papers/arxiv-1706.03762.pdf"));
+    assert!(synced_file("local/papers/p.heic"));
+    for path in [
+        "local/beliefs.json",
+        "local/papers/p.tmp",
+        "local/papers/.p.pdf",
+        "local/papers/a/p.pdf",
+        "local/sync/files.json",
+        "learner_repo/papers/p/paper.pdf",
+    ] {
+        assert!(!synced_file(path), "{path}");
+    }
+    let sha = "ab".repeat(32);
+    assert_eq!(file_path(&sha, "pdf"), Some(format!("files/ab/{sha}.pdf")));
+    for (sha, extension) in [(&sha[1..], "pdf"), (&sha, "exe"), ("../x", "pdf")] {
+        assert_eq!(file_path(sha, extension), None);
+    }
+    // The text sync never carries them.
+    assert!(!synced(&file_path(&sha, "pdf").unwrap()));
 }

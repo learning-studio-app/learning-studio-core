@@ -41,6 +41,7 @@ learner_repo/
   notes/anchors/<source>.jsonl
 local/beliefs.json
 local/index.sqlite
+local/papers/<id>.pdf                   files kept in step on their own branch; see Sync
 local/sync/                             what sync remembers; see Sync
 ```
 
@@ -195,8 +196,9 @@ the Node package exposes only the merge (`sync.merge`, `sync.synced`).
 
 - **What leaves the device** is decided by path (`sync::synced`): the known kinds of file under
   `learner_repo/` (`knowledge/`, `notes/`, `state/`, `overlays/`, `conversations/` unless
-  switched off, `papers/*/paper.json` and `code/`, `propositions/standalone.jsonl`). `local/`,
-  hidden files and unknown files never do, and the place's other files are left as they are.
+  switched off, `papers/*/paper.json` and `code/`, `propositions/standalone.jsonl`). Hidden
+  files and unknown files never do, and the place's other files are left as they are. Of
+  `local/`, only the PDFs and pictures in `local/papers/` do, and not with the text: see Files.
 - **`Remote`** has two operations: read the files at a version, and publish changes only if the
   place is still at that version. A lost race is merged again. A folder or a drive can
   implement it, as can a relay for the web.
@@ -234,6 +236,32 @@ system's certificate store is trusted, except on Android, where bundled roots ar
 
 Not here: whether the repository is private (the host asks GitHub before each sync), and
 clearing its history.
+
+### Files (`GitRemote`: `files_status`, `push_files`, `fetch_files`, `drop_files`)
+
+PDFs and pictures (`local/papers/<id>.<ext>`, `sync::synced_file`) are kept on a second branch,
+`files`, as `files/<first two of the checksum>/<sha256>.<ext>` (`sync::file_path`). The name is
+the content, so a file is written once, two devices adding the same one agree, and different
+ones never conflict. The record in `paper.json` (`sha256`, `bytes`) is the only link from a
+record to its file. At most `sync::MAX_FILE` (50,000,000 bytes) each; larger ones stay on the
+device.
+
+- **Text first.** The host syncs text, then files. A repository that was never synced is
+  refused files, so that `files` can't become its default branch.
+- **Never in a `Tree`.** A file goes into Git from the disk in pieces. libgit2 can't stream one
+  out of a pack, so sending and unpacking hold one file at a time: measured on Linux, about
+  100 MB over idle to send a 50 MB file and 70 MB to receive it. Its map of packs is limited to
+  16 MB, and a push's body waits on disk, not in memory.
+- **Batches** of about 100 MB, each its own commit and push, so a cut-off upload goes on.
+- **Shallow.** The device fetches the branch's newest commit only: deleted files are not
+  downloaded, and later fetches bring only what is new. A fetch brings every new file; the
+  host can't list the place without it.
+- **Deleting** takes the file off the tip. History keeps it. The host drops only a file that a
+  record it had seen no longer names, never one it merely doesn't know.
+- The device's copy (`files/` beside the text's copy, under `local/`) holds each file again.
+  Nothing drops deleted files from it yet; deleting the folder does, at the cost of a download.
+- The host checks the repository is private before files leave, as for text, and checks a
+  fetched file's checksum before using it.
 
 ## Teaching with it (`rules/teach.rs`)
 

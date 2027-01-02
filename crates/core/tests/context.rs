@@ -178,6 +178,12 @@ fn shows_states_and_reasons_in_words_without_ids_or_mastery() {
 }
 
 #[test]
+fn a_subject_with_nothing_to_say_is_left_out() {
+    let built = context(&MemoryFiles::default(), &[], Share::Everything);
+    assert!(!built.text().contains("Subject of"), "{}", built.text());
+}
+
+#[test]
 fn lists_this_lessons_events_only_when_page_writing_is_open() {
     let mut log = answers("SECRET");
     log.push(event(

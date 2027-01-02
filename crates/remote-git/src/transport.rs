@@ -5,8 +5,12 @@
 //! libgit2's. Use anonymous remotes with it: the scheme must not end up in a repository's
 //! config, where other clients would read it.
 
-use std::io::{self, Read};
+use std::cell::RefCell;
+use std::fs::{self, File};
+use std::io::{self, Read, Seek, Write};
+use std::path::PathBuf;
 use std::sync::OnceLock;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 use base64::prelude::{BASE64_STANDARD, Engine};
@@ -19,6 +23,66 @@ use ureq::tls::{RootCerts, TlsConfig};
 use ureq::{Agent, BodyReader};
 
 const PREFIX: &str = "studio+";
+
+/// A request body longer than this goes to a file, when there is a folder for it.
+const IN_MEMORY: usize = 1024 * 1024;
+
+thread_local! {
+    static SPOOL: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
+}
+
+/// Runs `push` with long request bodies kept in files under `folder`, not in memory: a
+/// push carries the whole pack.
+pub(crate) fn spooled<T>(folder: PathBuf, push: impl FnOnce() -> T) -> T {
+    SPOOL.set(Some(folder));
+    let result = push();
+    SPOOL.set(None);
+    result
+}
+
+enum Body {
+    Memory(Vec<u8>),
+    File(File, PathBuf),
+}
+
+impl Body {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<()> {
+        match self {
+            Body::File(file, _) => file.write_all(bytes),
+            Body::Memory(held) => {
+                held.extend_from_slice(bytes);
+                if held.len() <= IN_MEMORY {
+                    return Ok(());
+                }
+                let Some(folder) = SPOOL.with_borrow(Clone::clone) else {
+                    return Ok(());
+                };
+                static COUNT: AtomicU64 = AtomicU64::new(0);
+                fs::create_dir_all(&folder)?;
+                let n = COUNT.fetch_add(1, Ordering::Relaxed);
+                let path = folder.join(format!("request-{}-{n}", std::process::id()));
+                let mut file = File::options()
+                    .read(true)
+                    .write(true)
+                    .create(true)
+                    .truncate(true)
+                    .open(&path)?;
+                file.write_all(held)?;
+                *self = Body::File(file, path);
+                Ok(())
+            }
+        }
+    }
+}
+
+impl Drop for Body {
+    fn drop(&mut self) {
+        if let Body::File(_, path) = self {
+            // What is left is removed when the folder is next opened.
+            let _ = fs::remove_file(path);
+        }
+    }
+}
 
 /// The address to give an anonymous remote for the repository at `url`. Only HTTPS is
 /// accepted, and plain HTTP on this machine. No user, password, query or fragment.
@@ -84,7 +148,7 @@ impl SmartSubtransport<Exchange> for Http {
         Ok(Exchange {
             url: url.trim_end_matches('/').to_owned(),
             service,
-            body: Vec::new(),
+            body: Body::Memory(Vec::new()),
             answer: None,
         })
     }
@@ -98,7 +162,7 @@ impl SmartSubtransport<Exchange> for Http {
 struct Exchange {
     url: String,
     service: Service,
-    body: Vec<u8>,
+    body: Body,
     answer: Option<BodyReader<'static>>,
 }
 
@@ -122,8 +186,7 @@ impl SmartSubtransportStreamWithContext for Exchange {
         buf: &[u8],
         _: &mut TransportContext<'_>,
     ) -> io::Result<()> {
-        self.body.extend_from_slice(buf);
-        Ok(())
+        self.body.write(buf)
     }
 }
 
@@ -147,7 +210,7 @@ impl Exchange {
         };
         let mut request = request
             .header(header::USER_AGENT, "git/2.0 (learning-studio)")
-            .body(std::mem::take(&mut self.body))
+            .body(())
             .map_err(io::Error::other)?;
 
         // No token is not an error here: a public repository can be read without one.
@@ -166,10 +229,20 @@ impl Exchange {
 
         let agent = agent(&self.url);
         let response = if listing {
-            let (parts, _) = request.into_parts();
-            agent.run(Request::from_parts(parts, ()))
-        } else {
             agent.run(request)
+        } else {
+            let (mut parts, ()) = request.into_parts();
+            match &mut self.body {
+                Body::Memory(bytes) => agent.run(Request::from_parts(parts, &bytes[..])),
+                Body::File(file, _) => {
+                    let length = file.stream_position()?;
+                    file.rewind()?;
+                    parts
+                        .headers
+                        .insert(header::CONTENT_LENGTH, HeaderValue::from(length));
+                    agent.run(Request::from_parts(parts, &*file))
+                }
+            }
         }
         .map_err(|error| io::Error::other(format!("cannot reach the server: {error}")))?;
 
