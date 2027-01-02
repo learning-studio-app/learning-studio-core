@@ -2,6 +2,7 @@
 
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
+use std::sync::Once;
 
 use git2::{
     ErrorCode, FetchOptions, Index, IndexEntry, IndexTime, Oid, PushOptions, Repository, Signature,
@@ -10,19 +11,22 @@ use git2::{
 use learning_studio_core::sync::{Changes, Remote, Snapshot, Tree, synced};
 use learning_studio_core::{Error, Result};
 
-use crate::transport::{address, callbacks};
+use crate::transport::{address, callbacks, spooled};
 
 const BRANCH: &str = "refs/heads/main";
 const SEEN: &str = "refs/remotes/origin/main";
 const FILE: i32 = 0o100_644;
+/// Where the transport keeps the body of a push.
+pub(crate) const SPOOL: &str = "spool";
 
 /// Asked before each request; the host reads it from the device's secure store.
 pub type Token = Box<dyn FnMut() -> Option<String>>;
 
 pub struct GitRemote {
-    url: String,
+    pub(crate) url: String,
     repo: Repository,
-    token: Token,
+    pub(crate) token: Token,
+    pub(crate) folder: PathBuf,
     /// Held while this remote lives: one sync at a time uses the folder. The system
     /// releases it when a process dies.
     lock: File,
@@ -35,11 +39,11 @@ impl Drop for GitRemote {
     }
 }
 
-fn failed(error: git2::Error) -> Error {
+pub(crate) fn failed(error: git2::Error) -> Error {
     Error::Remote(error.message().to_string())
 }
 
-fn disk(error: std::io::Error) -> Error {
+pub(crate) fn disk(error: std::io::Error) -> Error {
     Error::Files(format!("cannot use the sync folder: {error}"))
 }
 
@@ -56,6 +60,72 @@ fn unlock(folder: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
+/// Opens the bare copy in `folder`, making it again when it is missing or cut off: all of
+/// it is in the remote.
+pub(crate) fn cache(folder: &Path) -> Result<Repository> {
+    if folder.exists() {
+        unlock(folder).map_err(disk)?;
+    }
+    if let Ok(repo) = Repository::open_bare(folder) {
+        return Ok(repo);
+    }
+    if folder.exists() {
+        fs::remove_dir_all(folder).map_err(disk)?;
+    }
+    Repository::init_bare(folder).map_err(failed)
+}
+
+/// libgit2 maps whole packs into memory unless told otherwise, and packs of files are
+/// large.
+fn bound_memory() -> std::result::Result<(), git2::Error> {
+    static ONCE: Once = Once::new();
+    let mut result = Ok(());
+    ONCE.call_once(|| {
+        // SAFETY: these set global options of libgit2; `Once` runs this one time, before
+        // any repository of ours is open.
+        result = unsafe {
+            git2::opts::set_mwindow_size(1024 * 1024)
+                .and_then(|()| git2::opts::set_mwindow_mapped_limit(16 * 1024 * 1024))
+        };
+    });
+    result
+}
+
+/// Pushes `commit` to `branch`. False when the branch moved, so that it was not taken.
+pub(crate) fn push(
+    repo: &Repository,
+    url: &str,
+    token: &mut Token,
+    spool: PathBuf,
+    commit: Oid,
+    branch: &str,
+    mut sent: impl FnMut(u64),
+) -> std::result::Result<bool, git2::Error> {
+    // libgit2 pushes references, not bare commits.
+    const OUTGOING: &str = "refs/heads/outgoing";
+    repo.reference(OUTGOING, commit, true, "")?;
+    let mut remote = repo.remote_anonymous(&address(url)?)?;
+    let mut rejected = None;
+    let mut callbacks = callbacks(token);
+    callbacks.push_update_reference(|_, why| {
+        rejected = why.map(str::to_string);
+        Ok(())
+    });
+    let mut options = PushOptions::new();
+    options.remote_callbacks(callbacks);
+    let refspec = format!("{OUTGOING}:{branch}");
+    let pushed = spooled(spool, &mut sent, || {
+        remote.push(&[refspec], Some(&mut options))
+    });
+    drop(options);
+    match (pushed, rejected) {
+        (Ok(()), None) => Ok(true),
+        (Err(error), _) if error.code() == ErrorCode::NotFastForward => Ok(false),
+        (Err(error), _) => Err(error),
+        (Ok(()), Some(why)) => Err(git2::Error::from_str(&why)),
+    }
+}
+
 impl GitRemote {
     /// `url` is the repository's https address and `folder` a place under `local/`.
     /// Refused while another sync uses the folder.
@@ -66,24 +136,18 @@ impl GitRemote {
         if lock.try_lock().is_err() {
             return Err(Error::Refused("a sync is already running".to_string()));
         }
-        let cache: PathBuf = folder.join("repository");
-        if cache.exists() {
-            unlock(&cache).map_err(disk)?;
+        bound_memory().map_err(failed)?;
+        // Bodies of a push that was cut off.
+        match fs::remove_dir_all(folder.join(SPOOL)) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(disk(e)),
+            _ => {}
         }
-        let repo = match Repository::open_bare(&cache) {
-            Ok(repo) => repo,
-            // Missing, or cut off while being made: all of it is in the remote.
-            Err(_) => {
-                if cache.exists() {
-                    fs::remove_dir_all(&cache).map_err(disk)?;
-                }
-                Repository::init_bare(&cache).map_err(failed)?
-            }
-        };
+        let repo = cache(&folder.join("repository"))?;
         Ok(GitRemote {
             url: url.to_string(),
             repo,
             token,
+            folder: folder.to_path_buf(),
             lock,
         })
     }
@@ -166,30 +230,6 @@ impl GitRemote {
         self.repo
             .commit(None, &who, &who, "Learning Studio: sync", &tree, &parents)
     }
-
-    /// False when `main` moved, so that the push was not taken.
-    fn push(&mut self, commit: Oid) -> std::result::Result<bool, git2::Error> {
-        // libgit2 pushes references, not bare commits.
-        const OUTGOING: &str = "refs/heads/outgoing";
-        self.repo.reference(OUTGOING, commit, true, "")?;
-        let mut remote = self.repo.remote_anonymous(&address(&self.url)?)?;
-        let mut rejected = None;
-        let mut callbacks = callbacks(&mut self.token);
-        callbacks.push_update_reference(|_, why| {
-            rejected = why.map(str::to_string);
-            Ok(())
-        });
-        let mut options = PushOptions::new();
-        options.remote_callbacks(callbacks);
-        let pushed = remote.push(&[format!("{OUTGOING}:{BRANCH}")], Some(&mut options));
-        drop(options);
-        match (pushed, rejected) {
-            (Ok(()), None) => Ok(true),
-            (Err(error), _) if error.code() == ErrorCode::NotFastForward => Ok(false),
-            (Err(error), _) => Err(error),
-            (Ok(()), Some(why)) => Err(git2::Error::from_str(&why)),
-        }
-    }
 }
 
 impl Remote for GitRemote {
@@ -216,7 +256,16 @@ impl Remote for GitRemote {
             id => Some(Oid::from_str(id).map_err(failed)?),
         };
         let commit = self.commit(parent, changes).map_err(failed)?;
-        match self.push(commit) {
+        let spool = self.folder.join(SPOOL);
+        match push(
+            &self.repo,
+            &self.url,
+            &mut self.token,
+            spool,
+            commit,
+            BRANCH,
+            |_| {},
+        ) {
             Ok(true) => Ok(true),
             Ok(false) => Ok(false),
             // A server may also say no because another push got in first.

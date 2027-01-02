@@ -38,6 +38,37 @@ pub trait Remote {
     fn publish(&mut self, version: &str, changes: &Changes) -> Result<bool>;
 }
 
+/// The largest PDF or picture that is kept in step, in bytes.
+pub const MAX_FILE: u64 = 50_000_000;
+
+const FILE_KINDS: [&str; 6] = ["pdf", "jpg", "jpeg", "png", "heic", "webp"];
+
+/// Whether a path beside `learner_repo/` is a file that is kept in step. It does not go
+/// with the text: it is kept by checksum, as [`file_path`] names it. Nothing else in
+/// `local/` leaves the device.
+pub fn synced_file(path: &str) -> bool {
+    let parts: Vec<&str> = path.split('/').collect();
+    match parts.as_slice() {
+        ["local", "papers", name] => {
+            check_path(path).is_ok()
+                && !name.starts_with('.')
+                && name
+                    .rsplit_once('.')
+                    .is_some_and(|(stem, e)| !stem.is_empty() && FILE_KINDS.contains(&e))
+        }
+        _ => false,
+    }
+}
+
+/// Where a file with this SHA-256 (64 small hex digits) is kept in a place. `None` when
+/// either part is not one that is kept.
+pub fn file_path(sha256: &str, extension: &str) -> Option<String> {
+    let hex = |b: u8| b.is_ascii_digit() || (b'a'..=b'f').contains(&b);
+    let named = sha256.len() == 64 && sha256.bytes().all(hex);
+    (named && FILE_KINDS.contains(&extension))
+        .then(|| format!("files/{}/{sha256}.{extension}", &sha256[..2]))
+}
+
 /// Whether a path inside `learner_repo/` may leave the device. Only known kinds of file do.
 pub fn synced(path: &str) -> bool {
     if check_path(path).is_err() {

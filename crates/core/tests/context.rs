@@ -178,6 +178,12 @@ fn shows_states_and_reasons_in_words_without_ids_or_mastery() {
 }
 
 #[test]
+fn a_subject_with_nothing_to_say_is_left_out() {
+    let built = context(&MemoryFiles::default(), &[], Share::Everything);
+    assert!(!built.text().contains("Subject of"), "{}", built.text());
+}
+
+#[test]
 fn lists_this_lessons_events_only_when_page_writing_is_open() {
     let mut log = answers("SECRET");
     log.push(event(
@@ -448,4 +454,20 @@ fn dates_are_the_learners_own_and_say_how_long_ago() {
     request.utc_offset_minutes = Some(0);
     let built = build_for(&MemoryFiles::default(), &log, &topics(), &request);
     assert!(built.text().contains("last used 20 Nov, 22 days ago"));
+}
+
+#[test]
+fn a_note_goes_without_its_header() {
+    let mut files = MemoryFiles::default();
+    files
+        .write(
+            "learner_repo/notes/2026/2026-12-01-n.md",
+            "---\nid: 2026-12-01-n\ntopics: [jacobian]\nmood: HEADERMARK\n---\nThe words of the note.\n",
+        )
+        .unwrap();
+    let built = context(&files, &[], Share::Everything);
+    let text = built.text();
+    assert!(text.contains("The words of the note."), "{text}");
+    assert!(!text.contains("HEADERMARK"), "{text}");
+    assert!(!text.contains("topics:"), "{text}");
 }

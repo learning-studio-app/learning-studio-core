@@ -419,9 +419,11 @@ impl Today {
     }
 }
 
-fn subject_lines(area: &AreaBelief, names: &str) -> String {
+/// `None` when there is nothing to say under the heading.
+fn subject_lines(area: &AreaBelief, names: &str) -> Option<String> {
     let c = &area.calibration;
-    let mut out = format!("Subject of {names}:");
+    let head = format!("Subject of {names}:");
+    let mut out = head.clone();
     if let Some(level) = fluency_words(area.declared) {
         out.push_str(&format!("\n- they said: \"{level}\""));
     }
@@ -436,7 +438,7 @@ fn subject_lines(area: &AreaBelief, names: &str) -> String {
         let (right, of) = (c.unsure_right, c.unsure);
         out.push_str(&format!("\n- when unsure: right {right} of {of}"));
     }
-    out
+    (out != head).then_some(out)
 }
 
 fn same_lesson(context: Option<&Context>, lesson: &Context) -> bool {
@@ -697,7 +699,8 @@ fn add_shared(
             }
             if let Some(note) = all_notes.iter().find(|n| n.id == id) {
                 let wrap = length(&tagged("note", ""));
-                shared_notes.extend(share(id, id, &note.page, limits.note, wrap));
+                let words = Page::parse(note.page.body());
+                shared_notes.extend(share(id, id, &words, limits.note, wrap));
             }
         }
     }
@@ -905,7 +908,7 @@ pub fn build(files: &dyn Files, history: &History, request: &Request) -> Result<
             .filter(|t| area_of(&t.topic_id) == area.area_id)
             .map(|t| escape(&t.name))
             .collect();
-        said.push(paragraph(subject_lines(area, &named.join(", ")), false));
+        said.extend(subject_lines(area, &named.join(", ")).map(|text| paragraph(text, false)));
     }
     for help in &helps {
         let text = format!(

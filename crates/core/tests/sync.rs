@@ -4,7 +4,8 @@ use std::cell::Cell;
 use std::collections::BTreeMap;
 
 use learning_studio_core::sync::{
-    Changes, Conflict, Options, Remote, Report, Snapshot, Store, Tree, sync, synced,
+    Changes, Conflict, Options, Remote, Report, Snapshot, Store, Tree, file_path, sync, synced,
+    synced_file,
 };
 use learning_studio_core::{Error, Files, Result, erase};
 
@@ -404,4 +405,88 @@ fn only_known_files_leave_the_device() {
     ] {
         assert!(!synced(path), "{path}");
     }
+}
+
+#[test]
+fn only_pdfs_and_pictures_of_papers_are_kept_by_checksum() {
+    assert!(synced_file("local/papers/arxiv-1706.03762.pdf"));
+    assert!(synced_file("local/papers/p.heic"));
+    for path in [
+        "local/beliefs.json",
+        "local/papers/p.tmp",
+        "local/papers/.p.pdf",
+        "local/papers/a/p.pdf",
+        "local/sync/files.json",
+        "learner_repo/papers/p/paper.pdf",
+    ] {
+        assert!(!synced_file(path), "{path}");
+    }
+    let sha = "ab".repeat(32);
+    assert_eq!(file_path(&sha, "pdf"), Some(format!("files/ab/{sha}.pdf")));
+    for (sha, extension) in [(&sha[1..], "pdf"), (&sha, "exe"), ("../x", "pdf")] {
+        assert_eq!(file_path(sha, extension), None);
+    }
+    // The text sync never carries them.
+    assert!(!synced(&file_path(&sha, "pdf").unwrap()));
+}
+
+const PAPER: &str = "papers/p1/paper.json";
+
+const RECORD: &str = r#"{"paper_id":"p1","title":"Attention","sections":[],"updated_at":"2027-01-01T10:00:00Z","reading_progress":{"status":"queued","current_page":1,"total_pages":null,"completed_sections":[]}}"#;
+
+/// One device removes a paper both have while the other writes `now` over its record. Says
+/// what each device then holds, which must be the same, whichever synced first.
+fn removed_against(record: &str, now: &str) -> Option<String> {
+    let mut results = Vec::new();
+    for remover_first in [true, false] {
+        let (mut a, mut b, mut place) = shared();
+        a.put(PAPER, record);
+        run(&mut a, &mut place);
+        run(&mut b, &mut place);
+        a.files.remove(&format!("learner_repo/{PAPER}"));
+        b.put(PAPER, now);
+        let (first, second) = if remover_first {
+            (&mut a, &mut b)
+        } else {
+            (&mut b, &mut a)
+        };
+        run(first, &mut place);
+        run(second, &mut place);
+        run(first, &mut place);
+        assert_eq!(a.repo(), b.repo());
+        assert_eq!(a.repo(), place.files);
+        results.push(a.repo().contains_key(PAPER).then(|| a.get(PAPER)));
+    }
+    assert_eq!(results[0], results[1]);
+    results.remove(0)
+}
+
+#[test]
+fn a_paper_stays_removed_when_the_other_device_only_read_it() {
+    // Opened, read to page 7, marks numbered, and the file's facts filled in.
+    let read = r#"{"paper_id":"p1","title":"Attention","pages":15,"sha256":"ab","bytes":10,"sections":[{"section_id":"sec-1","title":"Intro","page":1}],"mark_numbers":{"h1":1},"updated_at":"2027-01-02T09:00:00Z","reading_progress":{"status":"reading","current_page":7,"total_pages":15,"completed_sections":[]}}"#;
+    assert_eq!(removed_against(RECORD, read), None);
+}
+
+#[test]
+fn a_real_change_to_a_paper_still_beats_removing_it() {
+    for (from, to) in [
+        (r#""title":"Attention""#, r#""title":"Attention, again""#),
+        (r#""status":"queued""#, r#""status":"studied""#),
+        (
+            r#""completed_sections":[]"#,
+            r#""completed_sections":["sec-1"]"#,
+        ),
+        (r#""sections":[]"#, r#""sections":[],"pins":[{"id":"h1"}]"#),
+    ] {
+        let now = RECORD.replace(from, to);
+        assert_ne!(now, RECORD);
+        assert_eq!(removed_against(RECORD, &now), Some(now));
+    }
+    // Another file under the same record is not a fact being filled in.
+    let before = RECORD.replace(r#""sections":[]"#, r#""sha256":"ab""#);
+    let after = before.replace(r#""sha256":"ab""#, r#""sha256":"cd""#);
+    assert_eq!(removed_against(&before, &after), Some(after));
+    // Nor is a record that can't be read taken as unchanged.
+    assert_eq!(removed_against(RECORD, "{"), Some("{".to_string()));
 }
