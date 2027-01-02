@@ -217,7 +217,11 @@ When both sides changed a file:
 | `wiki/index.md` | Made again from the pages. |
 | anything else | The host's `Resolve` decides; by default ours stays and theirs is copied to `local/sync/conflicts/`, which is reported. |
 
-A file removed on one side and changed on the other is kept. Course progress
+A file removed on one side and changed on the other is kept, with one exception. A paper's
+`paper.json` stays removed when the other side only noted things down in it: the reading
+position (`current_page`, `total_pages`, `pages`, and `queued` becoming `reading` on first
+open), `updated_at`, `mark_numbers`, or `sha256`, `bytes` and `sections` filled in where there
+were none. Any other difference keeps the paper. Course progress
 (`state/*/learner_state.json` with `gap_journal.jsonl`) is the host's: it should replay both
 journals in `Resolve`, which is given all three trees.
 

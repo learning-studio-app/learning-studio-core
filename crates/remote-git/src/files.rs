@@ -214,8 +214,9 @@ impl GitRemote {
                 spool,
                 commit,
                 BRANCH,
+                // The body holds a little more than the files; the total is theirs.
                 |bytes| {
-                    progress(sent + bytes as u64);
+                    progress(sent + bytes.min(size));
                 },
             )
             .map_err(failed)?;

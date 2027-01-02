@@ -455,3 +455,19 @@ fn dates_are_the_learners_own_and_say_how_long_ago() {
     let built = build_for(&MemoryFiles::default(), &log, &topics(), &request);
     assert!(built.text().contains("last used 20 Nov, 22 days ago"));
 }
+
+#[test]
+fn a_note_goes_without_its_header() {
+    let mut files = MemoryFiles::default();
+    files
+        .write(
+            "learner_repo/notes/2026/2026-12-01-n.md",
+            "---\nid: 2026-12-01-n\ntopics: [jacobian]\nmood: HEADERMARK\n---\nThe words of the note.\n",
+        )
+        .unwrap();
+    let built = context(&files, &[], Share::Everything);
+    let text = built.text();
+    assert!(text.contains("The words of the note."), "{text}");
+    assert!(!text.contains("HEADERMARK"), "{text}");
+    assert!(!text.contains("topics:"), "{text}");
+}

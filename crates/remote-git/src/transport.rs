@@ -20,24 +20,63 @@ use git2::transport::{
 use git2::{Cred, CredentialType, Error, ErrorClass, ErrorCode, RemoteCallbacks};
 use ureq::http::{HeaderValue, Request, Uri, header};
 use ureq::tls::{RootCerts, TlsConfig};
-use ureq::{Agent, BodyReader};
+use ureq::{Agent, BodyReader, SendBody};
 
 const PREFIX: &str = "studio+";
 
 /// A request body longer than this goes to a file, when there is a folder for it.
 const IN_MEMORY: usize = 1024 * 1024;
 
+type Listener = Box<dyn FnMut(u64)>;
+
 thread_local! {
     static SPOOL: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
+    static SENT: RefCell<Option<Listener>> = const { RefCell::new(None) };
 }
 
 /// Runs `push` with long request bodies kept in files under `folder`, not in memory: a
-/// push carries the whole pack.
-pub(crate) fn spooled<T>(folder: PathBuf, push: impl FnOnce() -> T) -> T {
+/// push carries the whole pack. `sent` is told, as a long body goes over the network, how
+/// much of it has gone.
+pub(crate) fn spooled<T>(
+    folder: PathBuf,
+    sent: &mut dyn FnMut(u64),
+    push: impl FnOnce() -> T,
+) -> T {
+    /// Forgets the listener before its borrow ends, also when `push` panics.
+    struct Clear;
+    impl Drop for Clear {
+        fn drop(&mut self) {
+            SPOOL.set(None);
+            SENT.set(None);
+        }
+    }
+    let sent: *mut dyn FnMut(u64) = sent;
+    // SAFETY: only the lifetime is widened. The pointer is used on this thread alone, while
+    // `push` runs, and `Clear` drops it before this function returns.
+    let sent: *mut (dyn FnMut(u64) + 'static) = unsafe { std::mem::transmute(sent) };
+    let _clear = Clear;
     SPOOL.set(Some(folder));
-    let result = push();
-    SPOOL.set(None);
-    result
+    SENT.set(Some(Box::new(move |bytes| unsafe { (*sent)(bytes) })));
+    push()
+}
+
+/// A body file that says how far it has been read, which is how far it has been sent.
+struct Counted<'a> {
+    file: &'a File,
+    read: u64,
+}
+
+impl Read for Counted<'_> {
+    fn read(&mut self, block: &mut [u8]) -> io::Result<usize> {
+        let n = self.file.read(block)?;
+        self.read += n as u64;
+        SENT.with_borrow_mut(|sent| {
+            if let Some(sent) = sent {
+                sent(self.read);
+            }
+        });
+        Ok(n)
+    }
 }
 
 enum Body {
@@ -240,7 +279,9 @@ impl Exchange {
                     parts
                         .headers
                         .insert(header::CONTENT_LENGTH, HeaderValue::from(length));
-                    agent.run(Request::from_parts(parts, &*file))
+                    let mut counted = Counted { file, read: 0 };
+                    let body = SendBody::from_reader(&mut counted);
+                    agent.run(Request::from_parts(parts, body))
                 }
             }
         }

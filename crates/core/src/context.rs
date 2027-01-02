@@ -699,7 +699,8 @@ fn add_shared(
             }
             if let Some(note) = all_notes.iter().find(|n| n.id == id) {
                 let wrap = length(&tagged("note", ""));
-                shared_notes.extend(share(id, id, &note.page, limits.note, wrap));
+                let words = Page::parse(note.page.body());
+                shared_notes.extend(share(id, id, &words, limits.note, wrap));
             }
         }
     }

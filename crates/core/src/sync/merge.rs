@@ -2,6 +2,8 @@
 
 use std::collections::{BTreeSet, HashMap};
 
+use serde_json::{Map, Value};
+
 use super::Tree;
 use crate::error::{Result, refused};
 use crate::topics::check_topic_id;
@@ -163,6 +165,57 @@ impl Files for InTree<'_> {
     }
 }
 
+/// `papers/<id>/paper.json`.
+fn is_record(path: &str) -> bool {
+    let parts: Vec<&str> = path.split('/').collect();
+    matches!(parts.as_slice(), ["papers", _, "paper.json"])
+}
+
+/// Whether a paper's record differs only in what is noted down without the learner changing
+/// the paper: the reading position, the time, the numbers of the marks, and what is filled
+/// in from the file. A record that can't be read counts as changed.
+fn only_noted(was: &[u8], now: &[u8]) -> bool {
+    let read = |bytes| serde_json::from_slice::<Map<String, Value>>(bytes).ok();
+    let (Some(mut was), Some(mut now)) = (read(was), read(now)) else {
+        return false;
+    };
+    // Filled in where there was nothing. A different value later is a change.
+    for key in ["sha256", "bytes", "sections"] {
+        let empty = match was.get(key) {
+            None | Some(Value::Null) => true,
+            Some(Value::Array(all)) => all.is_empty(),
+            Some(value) => value.as_u64() == Some(0),
+        };
+        if empty {
+            was.remove(key);
+            now.remove(key);
+        }
+    }
+    let status = |record: &Map<String, Value>| {
+        let status = record.get("reading_progress")?.get("status")?;
+        status.as_str().map(str::to_string)
+    };
+    // Opening a paper for the first time marks it as being read.
+    let opened = matches!(status(&was).as_deref(), None | Some("queued"))
+        && status(&now).as_deref() == Some("reading");
+    for record in [&mut was, &mut now] {
+        for key in ["updated_at", "mark_numbers", "pages"] {
+            record.remove(key);
+        }
+        if let Some(Value::Object(progress)) = record.get_mut("reading_progress") {
+            progress.remove("current_page");
+            progress.remove("total_pages");
+            if opened {
+                progress.remove("status");
+            }
+            if progress.is_empty() {
+                record.remove("reading_progress");
+            }
+        }
+    }
+    was == now
+}
+
 /// A page or note both sides changed. `None` when both are copies from before an erasure.
 fn text(
     erased: &mut Tree,
@@ -194,7 +247,8 @@ fn text(
 
 /// Records are the union of both sides, erasures last over everything; `base` tells what one
 /// side alone changed. Nothing that either side changed is dropped: it is in the tree or in
-/// `set_aside`.
+/// `set_aside`. The exception is a paper removed on one side and only noted on, as by
+/// reading it, on the other: it stays removed.
 pub fn merge(base: &Tree, ours: &Tree, theirs: &Tree, resolve: &mut Resolve) -> Result<Merged> {
     let mut merged = Merged::default();
     // First, because the pages are judged by it. It is never removed.
@@ -221,8 +275,13 @@ pub fn merge(base: &Tree, ours: &Tree, theirs: &Tree, resolve: &mut Resolve) -> 
             t.cloned()
         } else {
             match (o, t) {
-                // Changed on one side and removed on the other: the change stays.
-                (None, kept) | (kept, None) => kept.cloned(),
+                // Changed on one side and removed on the other: the change stays, unless
+                // it is only what an app noted down about a paper.
+                (None, Some(kept)) | (Some(kept), None) => {
+                    let noted = is_record(path) && b.is_some_and(|b| only_noted(b, kept));
+                    (!noted).then(|| kept.clone())
+                }
+                (None, None) => None,
                 (Some(o), Some(t)) => {
                     let was = b.map_or(&[][..], Vec::as_slice);
                     match kind(path) {

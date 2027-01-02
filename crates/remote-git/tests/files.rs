@@ -248,3 +248,29 @@ fn the_largest_file_is_synced_within_the_memory_ceiling() {
     std::fs::remove_dir_all(a).unwrap();
     std::fs::remove_dir_all(b).unwrap();
 }
+
+#[test]
+fn an_upload_reports_what_has_gone_out_not_what_is_packed() {
+    let (url, _bare) = synced_server();
+    let a = folder("progress");
+    let size = 3_000_000;
+    let upload = file(&a, 7, size);
+    let mut told = Vec::new();
+    let sent = open(&a, &url)
+        .push_files(std::slice::from_ref(&upload), &mut |n| {
+            told.push(n);
+            true
+        })
+        .unwrap();
+    assert_eq!(sent, std::slice::from_ref(&upload.sha256));
+    assert!(told.is_sorted(), "{told:?}");
+    assert_eq!(told.last(), Some(&size));
+    // Many small steps on the way, the first of them near the start.
+    let between: Vec<u64> = told
+        .iter()
+        .copied()
+        .filter(|n| *n > 0 && *n < size)
+        .collect();
+    assert!(between.len() > 5, "{told:?}");
+    assert!(between[0] < size / 4, "{told:?}");
+}

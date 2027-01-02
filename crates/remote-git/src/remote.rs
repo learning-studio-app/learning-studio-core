@@ -99,7 +99,7 @@ pub(crate) fn push(
     spool: PathBuf,
     commit: Oid,
     branch: &str,
-    mut sent: impl FnMut(usize),
+    mut sent: impl FnMut(u64),
 ) -> std::result::Result<bool, git2::Error> {
     // libgit2 pushes references, not bare commits.
     const OUTGOING: &str = "refs/heads/outgoing";
@@ -111,11 +111,12 @@ pub(crate) fn push(
         rejected = why.map(str::to_string);
         Ok(())
     });
-    callbacks.push_transfer_progress(|_, _, bytes| sent(bytes));
     let mut options = PushOptions::new();
     options.remote_callbacks(callbacks);
     let refspec = format!("{OUTGOING}:{branch}");
-    let pushed = spooled(spool, || remote.push(&[refspec], Some(&mut options)));
+    let pushed = spooled(spool, &mut sent, || {
+        remote.push(&[refspec], Some(&mut options))
+    });
     drop(options);
     match (pushed, rejected) {
         (Ok(()), None) => Ok(true),
